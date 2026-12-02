@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a5276">
+  <title>KASIR — Mode AR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📷</text></svg>">
+
+  <!-- A-Frame 1.4.2 + MindAR 1.2.5 (build A-Frame). Disimpan lokal di /vendor agar
+       tetap jalan walau internet sekolah lambat. Versi CDN:
+       https://aframe.io/releases/1.4.2/aframe.min.js
+       https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js -->
+  <script src="vendor/aframe.min.js"></script>
+  <script src="vendor/mindar-image-aframe.prod.js"></script>
+  <script src="assets/js/data.js"></script>
+</head>
+<body class="ar-page">
+  <header class="topbar">
+    <a class="icon-btn" href="index.html" aria-label="Kembali ke beranda">🏠</a>
+    <h1>KASIR</h1>
+    <button id="soundBtn" class="icon-btn" aria-label="Suara">🔊</button>
+  </header>
+
+  <!-- Layar status: memuat / error -->
+  <div id="status" class="ar-status">
+    <div class="info-card">
+      <div class="spinner" id="statusSpin"></div>
+      <div class="big-emo hidden" id="statusEmo">📷</div>
+      <h2 id="statusTitle">Menyiapkan kamera…</h2>
+      <p id="statusText">Tunggu sebentar ya</p>
+      <div class="row-btns" id="statusBtns"></div>
+    </div>
+  </div>
+
+  <!-- Panduan memindai -->
+  <div id="scanGuide" class="scan-guide hidden">
+    <div class="scan-frame"></div>
+    <div class="scan-text">📇 Arahkan kamera ke kartu</div>
+  </div>
+
+  <!-- Panel info saat kartu terdeteksi -->
+  <div id="panel" class="ar-panel hidden"></div>
+
+  <div id="ar-container">
+    <a-scene
+      id="scene"
+      mindar-image="imageTargetSrc: assets/targets.mind; maxTrack: 1; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 5; warmupTolerance: 3"
+      color-space="sRGB"
+      renderer="colorManagement: true; antialias: true; alpha: true"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      loading-screen="enabled: false">
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <!-- Satu target per denominasi. targetIndex = urutan gambar di targets.mind -->
+      <a-entity id="targets"></a-entity>
+    </a-scene>
+  </div>
+
+  <script src="assets/js/sound-toggle.js"></script>
+  <script src="assets/js/ar.js"></script>
+</body>
+</html>

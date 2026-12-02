@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a5276">
+  <title>KASIR — Lihat Kartu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="index.html" aria-label="Kembali ke beranda">🏠</a>
+    <h1>KASIR</h1>
+    <button id="soundBtn" class="icon-btn" aria-label="Suara">🔊</button>
+  </header>
+
+  <main class="wrap">
+    <p class="hint">👆 Pilih uang</p>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <!-- Tampilan detail satu uang -->
+  <section id="detail" class="detail" aria-modal="true" role="dialog">
+    <header class="topbar">
+      <button id="closeBtn" class="icon-btn" aria-label="Tutup">✖️</button>
+      <h1>KASIR</h1>
+      <button id="soundBtn2" class="icon-btn" aria-label="Dengar">🔊</button>
+    </header>
+    <div class="detail-body">
+      <div id="detailCard"></div>
+      <div class="nav-row">
+        <button id="prevBtn" class="pill-btn putih" aria-label="Sebelumnya">⬅️</button>
+        <button id="nextBtn" class="pill-btn putih" aria-label="Berikutnya">➡️</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/sound-toggle.js"></script>
+  <script>
+    const grid = document.getElementById("grid");
+    const detail = document.getElementById("detail");
+    const detailCard = document.getElementById("detailCard");
+    let current = 0;
+
+    // Kotak pilihan per denominasi
+    DENOMS.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.className = "tile fade-up";
+      b.style.setProperty("--c", d.color);
+      b.style.animationDelay = i * 0.06 + "s";
+      b.innerHTML = `${KASIR.moneyHTML(d, "md")}<span>${d.label}</span>`;
+      b.setAttribute("aria-label", d.words);
+      b.addEventListener("click", () => open(i));
+      grid.appendChild(b);
+    });
+
+    function infoCardHTML(d) {
+      return `
+        <div class="info-card pop" style="--c:${d.color}">
+          ${KASIR.moneyHTML(d, "lg")}
+          <div class="nominal">${d.label}</div>
+          <div class="words">${d.words}</div>
+          <div class="type">${d.type === "Koin" ? "● Koin" : d.type === "Kertas" ? "▬ Kertas" : "● Koin & ▬ Kertas"}</div>
+          ${KASIR.equalHTML(d)}
+          <div class="buy"><span class="e">${d.buy.emoji}</span><span>${d.buy.text}<small>contoh di kantin</small></span></div>
+          <div class="row-btns">
+            <button class="pill-btn emas" data-say>🔊 Dengar</button>
+          </div>
+        </div>`;
+    }
+
+    function render() {
+      const d = DENOMS[current];
+      detailCard.innerHTML = infoCardHTML(d);
+      detailCard.querySelector("[data-say]").addEventListener("click", () => KASIR.sayDenom(d, true));
+      KASIR.sayDenom(d);
+      KASIR.buzz(60);
+    }
+
+    function open(i) {
+      current = i;
+      detail.classList.add("open");
+      document.body.style.overflow = "hidden";
+      history.pushState({ detail: true }, "");
+      render();
+    }
+    function close(fromPop) {
+      detail.classList.remove("open");
+      document.body.style.overflow = "";
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      if (!fromPop && history.state && history.state.detail) history.back();
+    }
+    function go(step) {
+      current = (current + step + DENOMS.length) % DENOMS.length;
+      render();
+    }
+
+    document.getElementById("closeBtn").addEventListener("click", () => close(false));
+    document.getElementById("prevBtn").addEventListener("click", () => go(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => go(1));
+    document.getElementById("soundBtn2").addEventListener("click", () => KASIR.sayDenom(DENOMS[current], true));
+    // Tombol "kembali" di HP menutup detail, bukan keluar halaman
+    window.addEventListener("popstate", () => { if (detail.classList.contains("open")) close(true); });
+
+    // Geser kiri/kanan untuk pindah uang
+    let x0 = null;
+    detail.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
+    detail.addEventListener("touchend", (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+      x0 = null;
+    });
+    // Keyboard (untuk laptop/proyektor di kelas)
+    document.addEventListener("keydown", (e) => {
+      if (!detail.classList.contains("open")) return;
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "Escape") close(false);
+    });
+
+    // Buka langsung lewat URL, mis. gallery.html#1000
+    function openFromHash() {
+      const i = DENOMS.findIndex((d) => "#" + d.nominal === location.hash);
+      if (i >= 0) open(i);
+    }
+    window.addEventListener("hashchange", openFromHash);
+    openFromHash();
+  </script>
+</body>
+</html>

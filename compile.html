@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a5276">
+  <title>KASIR — Buat Marker (targets.mind)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .wrap { font-size: 18px; }
+    ol li { margin-bottom: 8px; }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin: 14px 0; }
+    .thumbs figure { margin: 0; text-align: center; font-size: 14px; font-weight: 800; }
+    .thumbs img { width: 100%; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+    progress { width: 100%; height: 28px; }
+    #log { font-weight: 800; color: var(--primer); min-height: 1.4em; }
+    input[type=file] { font: inherit; font-size: 16px; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="index.html" aria-label="Kembali">🏠</a>
+    <h1>KASIR</h1>
+    <span style="width:60px"></span>
+  </header>
+
+  <main class="wrap">
+    <h2 style="color:var(--primer);margin-top:0">⚙️ Buat Marker AR</h2>
+    <p>Halaman ini untuk <b>guru / pengembang</b>. Hasilnya file <code>targets.mind</code> yang dipakai Mode AR.</p>
+
+    <div class="note-box">
+      <b>Urutan gambar penting!</b> Urutan harus sama dengan daftar uang di aplikasi:
+      0 = Rp 100, 1 = Rp 200, 2 = Rp 500, 3 = Rp 1.000, 4 = Rp 2.000, 5 = Rp 5.000, 6 = Rp 10.000.
+    </div>
+
+    <h3>Pilihan A — pakai kartu bawaan KASIR</h3>
+    <p>Memakai gambar di <code>assets/markers/</code> secara otomatis dengan urutan yang benar.</p>
+    <button id="useDefault" class="pill-btn emas">🃏 Compile kartu bawaan</button>
+
+    <h3>Pilihan B — pakai desain kartu sendiri</h3>
+    <ol>
+      <li>Siapkan 7 gambar kartu (JPG/PNG), kaya detail &amp; kontras tinggi.</li>
+      <li>Beri nama berurutan, mis. <code>0-100.png</code> … <code>6-10000.png</code>, lalu pilih semuanya.</li>
+    </ol>
+    <input id="files" type="file" accept="image/*" multiple>
+
+    <div id="thumbs" class="thumbs"></div>
+    <progress id="prog" max="100" value="0"></progress>
+    <p id="log"></p>
+    <div class="row-btns" style="justify-content:flex-start">
+      <a id="download" class="pill-btn hidden" download="targets.mind">⬇️ Unduh targets.mind</a>
+    </div>
+
+    <div class="note-box">
+      <b>Setelah diunduh:</b> simpan sebagai <code>assets/targets.mind</code> (ganti file lama),
+      lalu upload ulang ke GitHub Pages. Cara lain: pakai
+      <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile" target="_blank" rel="noopener">MindAR Image Compiler online</a>
+      dengan urutan gambar yang sama.
+    </div>
+  </main>
+
+  <script type="module">
+    // MindAR 1.2.5 compiler (ES module). Disimpan lokal di /vendor.
+    // Versi CDN: https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js
+    import { Compiler } from "./vendor/mindar-image.prod.js";
+
+    const DEFAULTS = [100, 200, 500, 1000, 2000, 5000, 10000].map((n) => `assets/markers/marker-${n}.png`);
+    const log = (t) => (document.getElementById("log").textContent = t);
+    const prog = document.getElementById("prog");
+    const dl = document.getElementById("download");
+    const thumbs = document.getElementById("thumbs");
+
+    const loadImage = (src) =>
+      new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error("Gagal memuat " + src));
+        img.src = src;
+      });
+
+    function showThumbs(list) {
+      thumbs.innerHTML = list
+        .map((x, i) => `<figure><img src="${x.src}" alt=""><figcaption>${i}</figcaption></figure>`)
+        .join("");
+    }
+
+    // Perkecil gambar besar (lebar maks 600 px) supaya targets.mind ringan di HP.
+    // Rasio tetap sama, jadi ukuran overlay di AR tidak berubah.
+    const MAX_W = 600;
+    function shrink(img) {
+      if (img.naturalWidth <= MAX_W) return img;
+      const c = document.createElement("canvas");
+      c.width = MAX_W;
+      c.height = Math.round((img.naturalHeight * MAX_W) / img.naturalWidth);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    async function compile(images) {
+      images = images.map(shrink);
+      dl.classList.add("hidden");
+      prog.value = 0;
+      log(`Memproses ${images.length} gambar… (bisa 1–3 menit, jangan tutup halaman)`);
+      const compiler = new Compiler();
+      const t0 = performance.now();
+      await compiler.compileImageTargets(images, (p) => {
+        prog.value = p;
+        log(`Memproses… ${p.toFixed(0)}%`);
+      });
+      const buffer = await compiler.exportData();
+      const blob = new Blob([buffer]);
+      dl.href = URL.createObjectURL(blob);
+      dl.classList.remove("hidden");
+      prog.value = 100;
+      log(`✅ Selesai dalam ${((performance.now() - t0) / 1000).toFixed(0)} detik (${(blob.size / 1024).toFixed(0)} KB). Unduh lalu simpan sebagai assets/targets.mind`);
+      window.__kasirResult = buffer; // dipakai skrip otomatis (headless)
+      return buffer;
+    }
+
+    async function compileDefault() {
+      try {
+        const imgs = await Promise.all(DEFAULTS.map(loadImage));
+        showThumbs(imgs);
+        return await compile(imgs);
+      } catch (e) {
+        log("❌ " + e.message);
+        throw e;
+      }
+    }
+    window.__kasirCompileDefault = compileDefault;
+
+    document.getElementById("useDefault").addEventListener("click", compileDefault);
+
+    document.getElementById("files").addEventListener("change", async (ev) => {
+      const files = [...ev.target.files].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true })
+      );
+      if (!files.length) return;
+      if (files.length !== 7) log(`⚠️ Kamu memilih ${files.length} gambar. KASIR butuh 7 (satu per uang).`);
+      try {
+        const imgs = await Promise.all(files.map((f) => loadImage(URL.createObjectURL(f))));
+        showThumbs(imgs);
+        await compile(imgs);
+      } catch (e) {
+        log("❌ " + e.message);
+      }
+    });
+  </script>
+</body>
+</html>
