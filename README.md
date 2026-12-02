@@ -1,35 +1,31 @@
-# WebAR Uang Rupiah Asli (Tanpa Cetak Kartu) — SD & SMP
+# RupiahPintar AR — Deteksi Tunai & Scan Kartu Cashless Disabilitas (PKM-KI v9)
 
-Aplikasi WebAR berbasis **MindAR.js + A-Frame** untuk memindai **uang kertas Rupiah asli** secara langsung melalui browser HP siswa (tanpa perlu mencetak kartu maupun menginstal aplikasi).
+Website WebAR terpadu berbasis **MindAR.js + A-Frame** dengan sistem **aktivasi kamera aman (`autoStart: false`)** sehingga kamera dan suara otomatis 100% lolos kebijakan izin peramban seluler (Chrome Android & Safari iOS) tepat saat pengguna menekan tombol menu.
 
----
+## Fitur Utama dalam Satu Website
+1. **Pendeteksi Uang & Kartu Cashless:**
+   - Memindai uang kertas Rupiah (Emisi 2016, Emisi 2020 HUT RI ke-75, dan Emisi 2022) beserta suara otomatis, pola getaran fisik, dan panduan ciri keaslian **3D**.
+   - Memindai **Kartu Cashless Disabilitas (Index 15)** langsung lewat kamera AR untuk mengecek nama pemilik dan sisa saldo melalui suara otomatis.
+2. **Hitung Tunai & Top-Up Kartu Cashless:** Menghitung beberapa lembar uang tunai lalu memindahkan nilainya menjadi saldo Kartu Cashless.
+3. **Kasir Tunai & Scan Kartu Tanpa PIN:** Di menu Kasir, arahkan **Kartu Cashless** ke kamera (atau gunakan tombol `🪪 Uji Scan Kartu`) lalu konfirmasi pembayaran tanpa PIN dengan perlindungan batas harian dan konfirmasi suara sisa saldo.
 
-## Pembaruan pada Versi Ini (`v2`)
-- **Tanpa Cetak Kartu:** Seluruh antarmuka dan alur scan ditujukan langsung untuk uang kertas Rupiah asli.
-- **Anti-Getar (*Smoothing*):** Ditambahkan filter stabilisasi (`filterMinCF: 0.0001; filterBeta: 0.001`) di `index.html` agar objek 3D tetap stabil di atas kertas uang yang tipis.
-- **Bingkai Panduan Proporsional:** Kotak panduan di layar disesuaikan dengan rasio persegi panjang uang kertas Rupiah.
+## Urutan Unggah 16 Gambar ke *MindAR Image Compiler*
+Buka `https://hiukim.github.io/mind-ar-js-doc/tools/compile` dan unggah ke-16 gambar target dengan urutan indeks berikut:
+- **Index 0:** `Rp1.000` (Emisi 2016)
+- **Index 1:** `Rp1.000` (Emisi 2022)
+- **Index 2:** `Rp2.000` (Emisi 2016)
+- **Index 3:** `Rp2.000` (Emisi 2022)
+- **Index 4:** `Rp5.000` (Emisi 2016)
+- **Index 5:** `Rp5.000` (Emisi 2022)
+- **Index 6:** `Rp10.000` (Emisi 2016)
+- **Index 7:** `Rp10.000` (Emisi 2022)
+- **Index 8:** `Rp20.000` (Emisi 2016)
+- **Index 9:** `Rp20.000` (Emisi 2022)
+- **Index 10:** `Rp50.000` (Emisi 2016)
+- **Index 11:** `Rp50.000` (Emisi 2022)
+- **Index 12:** `Rp75.000` (Edisi HUT RI ke-75 / Emisi 2020)
+- **Index 13:** `Rp100.000` (Emisi 2016)
+- **Index 14:** `Rp100.000` (Emisi 2022)
+- **Index 15:** **Gambar Tampak Depan Kartu Cashless Disabilitas** (`Rupiah Pintar AR`)
 
----
-
-## Cara Menyiapkan File `targets.mind` (Hanya 1x oleh Developer)
-Siswa tidak perlu melakukan pengaturan apa pun—cukup buka web dan arahkan kamera ke uang asli. Anda sebagai pembuat aplikasi hanya perlu menyiapkan file referensi `targets.mind` satu kali dengan cara berikut:
-
-1. Unduh gambar desain uang kertas Rupiah (sisi depan/pahlawan, bersih & datar) untuk 7 pecahan:
-   - Index 0: `Rp1.000`
-   - Index 1: `Rp2.000`
-   - Index 2: `Rp5.000`
-   - Index 3: `Rp10.000`
-   - Index 4: `Rp20.000`
-   - Index 5: `Rp50.000`
-   - Index 6: `Rp100.000`
-   *(Tips: Gunakan gambar desain digital resmi agar titik fiturnya tajam, bukan foto uang lecek).*
-2. Buka compiler MindAR di browser: `https://hiukim.github.io/mind-ar-js-doc/tools/compile`
-3. Unggah ke-7 gambar uang secara berurutan (dari Rp1.000 hingga Rp100.000), klik **Start**, lalu klik **Download compiled**.
-4. Ubah nama file unduhan menjadi `targets.mind` dan simpan di `assets/targets/targets.mind`.
-
----
-
-## Tips Penggunaan di Kelas (Saat Scan Uang Asli)
-- **Ratakan Uang:** Jika uang dari saku siswa terlipat atau lecek, minta siswa meratakannya di atas meja terlebih dahulu.
-- **Hindari Pantulan Lampu:** Jika lampu kelas tepat berada di atas meja dan menimbulkan kilau putih pada uang, miringkan sedikit sudut HP saat memindai.
-- **Mode Gabung (Multi-Target):** Letakkan 2 atau 3 lembar uang berbeda secara bersebelahan (tidak saling menumpuk) agar aplikasi otomatis menjumlahkan total nominalnya di layar.
+Simpan hasil kompilasi sebagai `assets/targets/targets.mind`.

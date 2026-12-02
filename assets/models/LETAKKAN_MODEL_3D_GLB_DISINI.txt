@@ -1,1 +1,1 @@
-Opsional: Simpan file model 3D (.glb) ikon budaya/pahlawan di folder ini.
+Opsional: Simpan file model 3D (.glb) di folder ini.

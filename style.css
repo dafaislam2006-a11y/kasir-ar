@@ -9,14 +9,14 @@ body, html {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #111;
+  background: #141e30;
 }
 
 .hidden {
   display: none !important;
 }
 
-/* Layar Awal Pilih Jenjang */
+/* Menu Utama */
 .overlay-screen {
   position: fixed;
   inset: 0;
@@ -25,81 +25,188 @@ body, html {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
 }
 
 .card-box {
   background: #ffffff;
-  border-radius: 20px;
-  padding: 28px 24px;
-  max-width: 420px;
+  border-radius: 22px;
+  padding: 20px 18px;
+  max-width: 440px;
   width: 100%;
   text-align: center;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  max-height: 96vh;
+  overflow-y: auto;
+}
+
+.pkm-pill {
+  display: inline-block;
+  background: #e8f4f8;
+  color: #1f618d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 6px;
+  border: 1px solid #aed6f1;
 }
 
 .card-box h1 {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   color: #1a252f;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
-.card-box p {
-  font-size: 0.92rem;
+.subtitle {
+  font-size: 0.82rem;
   color: #555;
-  line-height: 1.45;
-  margin-bottom: 22px;
+  line-height: 1.38;
+  margin-bottom: 12px;
 }
 
-.mode-buttons {
+/* Kartu Saldo Cashless Beranda */
+.home-wallet-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #1a252f, #2c3e50);
+  color: #fff;
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.hw-label {
+  font-size: 0.74rem;
+  opacity: 0.88;
+}
+
+.hw-amount {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #2ecc71;
+  margin-top: 2px;
+}
+
+.hw-btn-speak {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Kartu 3 Fitur Utama */
+.feature-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
+  margin-bottom: 12px;
 }
 
-.btn-mode {
+.feat-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   border: none;
   border-radius: 14px;
-  padding: 16px;
+  padding: 13px 14px;
   text-align: left;
-  cursor: pointer;
   color: #fff;
-  display: flex;
-  flex-direction: column;
+  cursor: pointer;
   transition: transform 0.15s ease;
 }
 
-.btn-mode:active {
+.feat-card:active {
   transform: scale(0.98);
 }
 
-.btn-sd {
-  background: linear-gradient(135deg, #f39c12, #e67e22);
-}
-
-.btn-smp {
+.feat-detect {
   background: linear-gradient(135deg, #2980b9, #1f618d);
 }
 
-.btn-mode .badge {
-  font-size: 0.72rem;
-  background: rgba(255, 255, 255, 0.25);
-  padding: 2px 8px;
-  border-radius: 99px;
-  width: fit-content;
-  margin-bottom: 4px;
+.feat-saldo {
+  background: linear-gradient(135deg, #27ae60, #1e8449);
 }
 
-.btn-mode strong {
-  font-size: 1.15rem;
+.feat-kasir {
+  background: linear-gradient(135deg, #e67e22, #d35400);
 }
 
-.btn-mode small {
-  font-size: 0.82rem;
-  opacity: 0.92;
+.feat-icon {
+  font-size: 1.65rem;
+  background: rgba(255, 255, 255, 0.22);
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-/* HUD Kamera */
+.feat-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.feat-text strong {
+  font-size: 0.98rem;
+  margin-bottom: 2px;
+}
+
+.feat-text small {
+  font-size: 0.75rem;
+  opacity: 0.94;
+  line-height: 1.3;
+}
+
+/* Aksesibilitas Bar */
+.a11y-bar {
+  background: #f4f6f7;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid #d5dbdb;
+}
+
+.a11y-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2c3e50;
+  cursor: pointer;
+}
+
+.a11y-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: #27ae60;
+}
+
+/* Banner Peringatan targets.mind */
+.missing-banner {
+  position: fixed;
+  top: 56px;
+  left: 12px;
+  right: 12px;
+  z-index: 30;
+  background: rgba(192, 57, 43, 0.94);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* HUD Atas */
 #hud {
   position: fixed;
   inset: 0;
@@ -108,104 +215,380 @@ body, html {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px;
+  padding: 12px;
 }
 
 .hud-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: auto;
 }
 
-.btn-small {
-  background: rgba(0, 0, 0, 0.65);
+.btn-pill {
+  background: rgba(0, 0, 0, 0.76);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: 99px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.total-banner {
-  background: #27ae60;
-  color: #fff;
-  padding: 8px 14px;
-  border-radius: 99px;
-  font-size: 0.88rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+.btn-voice-toggle.muted {
+  background: rgba(192, 57, 43, 0.85);
 }
 
-/* Panduan Frame Tengah (Proporsi Uang Kertas) */
+.feature-badge {
+  background: rgba(26, 37, 47, 0.92);
+  color: #fff;
+  padding: 7px 12px;
+  border-radius: 99px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Drawer Atas untuk Fitur Saldo & Kasir */
+.top-drawer {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 16px;
+  padding: 11px 13px;
+  margin-top: 8px;
+  pointer-events: auto;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+.saldo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.saldo-label {
+  font-size: 0.74rem;
+  color: #555;
+  font-weight: 600;
+}
+
+.saldo-big {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #27ae60;
+}
+
+.saldo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.btn-topup-card {
+  background: #2980b9;
+  color: #fff;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-reset-saldo {
+  background: #e74c3c;
+  color: #fff;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saldo-subinfo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #2c3e50;
+  background: #eafaf1;
+  padding: 5px 9px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.saldo-history {
+  max-height: 62px;
+  overflow-y: auto;
+  font-size: 0.74rem;
+  color: #444;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.history-chip {
+  background: #d5f5e3;
+  color: #196f3d;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-weight: 600;
+}
+
+/* Kasir & Cashless Tanpa PIN */
+.kasir-row {
+  margin-bottom: 6px;
+}
+
+.kasir-row select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #bdc3c7;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.kasir-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.kasir-custom-row input {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid #2980b9;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.kasir-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f4f6f7;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  margin-bottom: 7px;
+}
+
+.status-kurang { color: #c0392b; font-weight: bold; }
+.status-pas { color: #27ae60; font-weight: bold; }
+.status-kembali { color: #2980b9; font-weight: bold; }
+
+.cashless-pay-box {
+  background: #ebf5fb;
+  border: 1px solid #aed6f1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 7px;
+  transition: all 0.25s ease;
+}
+
+.cashless-pay-box.card-scanned-active {
+  background: #d5f5e3;
+  border: 2px solid #27ae60;
+  box-shadow: 0 0 12px rgba(39, 174, 96, 0.35);
+}
+
+.cashless-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: #1b4f72;
+  margin-bottom: 6px;
+}
+
+.cashless-btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-pay-cashless {
+  flex: 2;
+  background: linear-gradient(135deg, #27ae60, #1e8449);
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-sim-card {
+  flex: 1;
+  background: #1f618d;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-pay-cashless:active, .btn-sim-card:active {
+  transform: scale(0.98);
+}
+
+.sim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: #555;
+}
+
+.sim-chips button {
+  background: #ecf0f1;
+  border: 1px solid #bdc3c7;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim-chips button.chip-special {
+  background: #fadbd8;
+  border-color: #e74c3c;
+  color: #922b21;
+}
+
+.sim-chips button.chip-reset {
+  background: #34495e;
+  color: #fff;
+}
+
+/* Panduan Scan Tengah */
 .scan-guide {
   text-align: center;
   color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
   margin: auto;
 }
 
 .guide-frame {
-  width: 270px;
+  width: 260px;
   height: 135px;
   border: 3px dashed rgba(255, 255, 255, 0.85);
   border-radius: 14px;
-  margin: 0 auto 12px;
+  margin: 0 auto 8px;
 }
 
 .scan-guide p {
-  font-size: 0.9rem;
-  line-height: 1.4;
+  font-size: 0.84rem;
+  line-height: 1.38;
 }
 
 /* Panel Bawah */
 .info-panel {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   border-radius: 18px;
-  padding: 16px;
+  padding: 13px 15px;
   pointer-events: auto;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.28);
 }
 
 .info-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .tag-nominal {
   background: #1a252f;
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: bold;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 6px;
 }
 
+.tag-special {
+  background: #c0392b;
+}
+
+.tag-card-badge {
+  background: #1f618d;
+}
+
+.tag-emission {
+  background: #e8f4f8;
+  color: #2980b9;
+  border: 1px solid #aed6f1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-left: 4px;
+}
+
 .info-header h2 {
-  font-size: 1.15rem;
+  font-size: 1.02rem;
   color: #1a252f;
   margin-top: 4px;
+}
+
+.header-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.btn-add-saldo {
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.btn-pay-panel {
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
 }
 
 .btn-icon {
   background: #e74c3c;
   color: #fff;
   border: none;
-  border-radius: 10px;
-  padding: 8px 12px;
+  border-radius: 9px;
+  padding: 6px 10px;
   font-weight: bold;
-  font-size: 0.85rem;
+  font-size: 0.76rem;
   cursor: pointer;
 }
 
 .edu-desc {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   color: #333;
   line-height: 1.4;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .action-row {
@@ -219,22 +602,8 @@ body, html {
   border: 1px solid #bdc3c7;
   border-radius: 10px;
   padding: 8px 6px;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: #2c3e50;
   cursor: pointer;
-}
-
-.btn-action:active {
-  background: #d5dbdb;
-}
-
-.quiz-box {
-  margin-top: 10px;
-  background: #fef9e7;
-  border-left: 4px solid #f1c40f;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.84rem;
-  color: #7d6608;
 }

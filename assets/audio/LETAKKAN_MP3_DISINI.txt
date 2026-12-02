@@ -1,1 +1,1 @@
-Opsional: Simpan rp1000.mp3 s/d rp100000.mp3 di sini (jika kosong, otomatis pakai suara browser).
+Opsional: Simpan file MP3 narasi tambahan di folder ini jika diperlukan.
