@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>WebAR Rupiah Edukatif (SD & SMP)</title>
+  <title>WebAR Uang Rupiah Asli (SD & SMP)</title>
   <!-- A-Frame & MindAR Image Tracking -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
@@ -15,7 +15,7 @@
   <div id="mode-screen" class="overlay-screen">
     <div class="card-box">
       <h1>AR Rupiah Pintar</h1>
-      <p>Scan kartu bergambar uang Rupiah untuk melihat animasi 3D, info pahlawan, dan simulasi nilai tukar!</p>
+      <p>Arahkan kamera HP langsung ke <strong>uang kertas Rupiah asli</strong> untuk melihat animasi 3D, info pahlawan, dan simulasi nilai tukar!</p>
       <div class="mode-buttons">
         <button class="btn-mode btn-sd" onclick="startAR('SD')">
           <span class="badge">Usia 6–12 Thn</span>
@@ -37,14 +37,14 @@
     <div class="hud-top">
       <button class="btn-small" onclick="switchMode()">Ganti Mode (<span id="current-mode-label">SD</span>)</button>
       <div id="total-box" class="total-banner">
-        Total Terdeteksi: <strong id="total-amount">Rp0</strong>
+        Total Uang: <strong id="total-amount">Rp0</strong>
       </div>
     </div>
 
-    <!-- Kotak Panduan Scan (Hilang saat kartu terdeteksi) -->
+    <!-- Kotak Panduan Scan (Hilang saat uang terdeteksi) -->
     <div id="scan-guide" class="scan-guide">
       <div class="guide-frame"></div>
-      <p>Arahkan kamera ke kartu bergambar uang Rupiah<br><small>(Bisa scan 2 kartu sekaligus untuk menjumlahkan!)</small></p>
+      <p>Arahkan kamera ke uang kertas Rupiah asli<br><small>Ratakan uang di meja & hindari pantulan cahaya lampu</small></p>
     </div>
 
     <!-- Panel Informasi & Tombol Interaktif Bawah -->
@@ -61,23 +61,22 @@
 
       <!-- Tombol Fitur Edukasi Interaktif -->
       <div class="action-row">
-        <button class="btn-action" onclick="toggleVisualMode('coin')">🪙 Objek 3D</button>
+        <button class="btn-action" onclick="toggleVisualMode('coin')">🪙 Info Utama</button>
         <button class="btn-action" onclick="toggleVisualMode('exchange')">🔄 Pecahan Setara</button>
         <button class="btn-action" onclick="toggleVisualMode('shop')">🛒 Simulasi Belanja</button>
       </div>
 
       <!-- Kotak Simulasi Belanja / Tantangan SMP -->
       <div id="quiz-box" class="quiz-box hidden">
-        <p id="quiz-text">Tantangan: Gabungkan kartu agar berjumlah <strong>Rp15.000</strong>!</p>
+        <p id="quiz-text">Tantangan: Gabungkan beberapa lembar uang agar berjumlah <strong>Rp15.000</strong>!</p>
       </div>
     </div>
   </div>
 
-  <!-- SCENE WEBAR (MINDAR) -->
-  <!-- Catatan: Ganti imageTargetSrc dengan file targets.mind hasil kompilasi gambar uang -->
+  <!-- SCENE WEBAR (MINDAR) DENGAN SMOOTHING UNTUK UANG KERTAS ASLI -->
   <a-scene
     id="ar-scene"
-    mindar-image="imageTargetSrc: ./assets/targets/targets.mind; maxTrack: 3; uiScanning: no;"
+    mindar-image="imageTargetSrc: ./assets/targets/targets.mind; maxTrack: 3; filterMinCF: 0.0001; filterBeta: 0.001; uiScanning: no;"
     color-space="sRGB"
     renderer="colorManagement: true, physicallyCorrectLights"
     vr-mode-ui="enabled: false"

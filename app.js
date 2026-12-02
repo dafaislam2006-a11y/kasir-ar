@@ -1,4 +1,4 @@
-// Data lengkap pecahan Rupiah (Emisi 2022) untuk SD & SMP
+// Data lengkap pecahan uang kertas Rupiah (Emisi 2022) untuk SD & SMP
 const RUPIAH_DATA = [
   {
     index: 0,
@@ -94,7 +94,7 @@ const RUPIAH_DATA = [
 ];
 
 let currentMode = "SD"; // "SD" atau "SMP"
-let activeCards = {};   // Menyimpan kartu yang sedang terdeteksi: { index: data }
+let activeMoney = {};   // Menyimpan lembaran uang yang sedang terdeteksi: { index: data }
 let lastDetectedIndex = null;
 let visualTab = "coin"; // "coin" | "exchange" | "shop"
 let currentAudio = new Audio();
@@ -109,7 +109,7 @@ function startAR(mode) {
   if (mode === "SMP") {
     document.getElementById("quiz-box").classList.remove("hidden");
     document.getElementById("quiz-text").innerHTML =
-      "Tantangan SMP: Gabungkan 2 kartu uang agar berjumlah <strong>Rp15.000</strong> atau <strong>Rp70.000</strong>!";
+      "Tantangan SMP: Gabungkan 2 lembar uang berbeda agar berjumlah <strong>Rp15.000</strong> atau <strong>Rp70.000</strong>!";
   } else {
     document.getElementById("quiz-box").classList.add("hidden");
   }
@@ -119,26 +119,26 @@ function switchMode() {
   const nextMode = currentMode === "SD" ? "SMP" : "SD";
   startAR(nextMode);
   if (lastDetectedIndex !== null) {
-    renderCardInfo(RUPIAH_DATA[lastDetectedIndex]);
+    renderMoneyInfo(RUPIAH_DATA[lastDetectedIndex]);
   }
 }
 
-// Daftarkan event listener MindAR untuk ketujuh kartu uang
+// Daftarkan event listener MindAR untuk ketujuh pecahan uang asli
 document.addEventListener("DOMContentLoaded", () => {
   RUPIAH_DATA.forEach((item) => {
     const targetEl = document.getElementById(`target-${item.index}`);
     if (!targetEl) return;
 
     targetEl.addEventListener("targetFound", () => {
-      activeCards[item.index] = item;
+      activeMoney[item.index] = item;
       lastDetectedIndex = item.index;
       visualTab = "coin";
       updateHUD();
     });
 
     targetEl.addEventListener("targetLost", () => {
-      delete activeCards[item.index];
-      const remainingKeys = Object.keys(activeCards);
+      delete activeMoney[item.index];
+      const remainingKeys = Object.keys(activeMoney);
       if (remainingKeys.length > 0) {
         lastDetectedIndex = parseInt(remainingKeys[remainingKeys.length - 1], 10);
       } else {
@@ -151,10 +151,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Perbarui total penjumlahan multi-target & panel informasi
 function updateHUD() {
-  const keys = Object.keys(activeCards);
+  const keys = Object.keys(activeMoney);
   let total = 0;
   keys.forEach((k) => {
-    total += activeCards[k].nominal;
+    total += activeMoney[k].nominal;
   });
 
   document.getElementById("total-amount").textContent = formatRupiah(total);
@@ -169,12 +169,12 @@ function updateHUD() {
   } else {
     guideEl.classList.add("hidden");
     panelEl.classList.remove("hidden");
-    renderCardInfo(RUPIAH_DATA[lastDetectedIndex]);
-    checkMultiCardChallenge(total, keys.length);
+    renderMoneyInfo(RUPIAH_DATA[lastDetectedIndex]);
+    checkMultiMoneyChallenge(total, keys.length);
   }
 }
 
-function renderCardInfo(item) {
+function renderMoneyInfo(item) {
   if (!item) return;
   document.getElementById("card-tag").textContent = item.label;
   document.getElementById("hero-name").textContent = item.hero;
@@ -193,17 +193,17 @@ function renderCardInfo(item) {
 function toggleVisualMode(tab) {
   visualTab = tab;
   if (lastDetectedIndex !== null) {
-    renderCardInfo(RUPIAH_DATA[lastDetectedIndex]);
+    renderMoneyInfo(RUPIAH_DATA[lastDetectedIndex]);
   }
 }
 
-function checkMultiCardChallenge(total, count) {
+function checkMultiMoneyChallenge(total, count) {
   if (currentMode !== "SMP") return;
   const quizText = document.getElementById("quiz-text");
   if (count >= 2 && (total === 15000 || total === 70000)) {
-    quizText.innerHTML = `🎉 <strong>Hebat!</strong> Gabungan ${count} kartu kamu pas berjumlah <strong>${formatRupiah(total)}</strong>!`;
+    quizText.innerHTML = `🎉 <strong>Hebat!</strong> Gabungan ${count} lembar uang kamu pas berjumlah <strong>${formatRupiah(total)}</strong>!`;
   } else if (count >= 2) {
-    quizText.innerHTML = `Gabungan ${count} kartu terdeteksi = <strong>${formatRupiah(total)}</strong>. Coba susun kombinasi lain!`;
+    quizText.innerHTML = `Gabungan ${count} lembar terdeteksi = <strong>${formatRupiah(total)}</strong>. Coba susun kombinasi pecahan lain!`;
   }
 }
 
@@ -215,7 +215,6 @@ function playCurrentAudio() {
 
   currentAudio = new Audio(item.audioFile);
   currentAudio.play().catch(() => {
-    // Fallback otomatis ke suara browser (Bahasa Indonesia) jika file mp3 belum tersedia
     if ("speechSynthesis" in window) {
       const text = currentMode === "SD" ? item.sdDesc : item.smpDesc;
       const utterance = new SpeechSynthesisUtterance(text);

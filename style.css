@@ -138,7 +138,7 @@ body, html {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-/* Panduan Frame Tengah */
+/* Panduan Frame Tengah (Proporsi Uang Kertas) */
 .scan-guide {
   text-align: center;
   color: #fff;
@@ -147,15 +147,16 @@ body, html {
 }
 
 .guide-frame {
-  width: 250px;
-  height: 150px;
+  width: 270px;
+  height: 135px;
   border: 3px dashed rgba(255, 255, 255, 0.85);
-  border-radius: 16px;
+  border-radius: 14px;
   margin: 0 auto 12px;
 }
 
 .scan-guide p {
   font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 /* Panel Bawah */

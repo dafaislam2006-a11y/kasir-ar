@@ -1,1 +1,1 @@
-Simpan file hasil kompilasi gambar kartu uang bernama targets.mind di folder ini.
+Simpan file targets.mind (hasil kompilasi 7 gambar desain uang Rupiah asli) di folder ini.
