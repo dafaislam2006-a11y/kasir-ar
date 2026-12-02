@@ -65,11 +65,12 @@
           ${KASIR.moneyHTML(d, "lg")}
           <div class="nominal">${d.label}</div>
           <div class="words">${d.words}</div>
-          <div class="type">${d.type === "Koin" ? "● Koin" : d.type === "Kertas" ? "▬ Kertas" : "● Koin & ▬ Kertas"}</div>
+          ${KASIR.signHTML(d)}
           ${KASIR.equalHTML(d)}
-          <div class="buy"><span class="e">${d.buy.emoji}</span><span>${d.buy.text}<small>contoh di kantin</small></span></div>
+          <div class="buy"><span class="e">${d.buy.emoji}</span><span>${d.buy.text}<small>${d.buy.context}</small></span></div>
           <div class="row-btns">
             <button class="pill-btn emas" data-say>🔊 Dengar</button>
+            <a class="pill-btn" href="simulasi.html?pay=${d.nominal}">🛒 Latihan Belanja</a>
           </div>
         </div>`;
     }

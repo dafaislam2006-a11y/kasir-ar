@@ -300,3 +300,75 @@ body.ar-page .topbar { position: fixed; left: 0; right: 0; top: 0; z-index: 30; 
   .print-card img { width: 63mm; margin: 0 auto; border-radius: 0; } /* ± ukuran kartu remi 63x88mm */
   .print-card b { display: none; }
 }
+
+/* ---------- Badge Isyarat Visual (Tunarungu) ---------- */
+.sign-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 18px; border-radius: 999px;
+  background: #fdfefe; border: 3px solid var(--c, var(--primer));
+  font-size: 18px; font-weight: 800; color: var(--teks);
+}
+.sign-hand { font-size: 28px; line-height: 1; }
+
+/* ---------- Halaman Simulasi Kantin ---------- */
+.sim-box {
+  background: var(--putih); border-radius: var(--radius);
+  padding: 18px; margin-bottom: 20px; box-shadow: var(--bayang);
+}
+.step-badge {
+  font-size: 22px; font-weight: 900; color: var(--primer);
+  margin-bottom: 14px;
+}
+.sim-items {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+@media (min-width: 560px) { .sim-items { grid-template-columns: repeat(4, 1fr); } }
+.sim-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 14px 8px; border-radius: 20px;
+  border: 4px solid #d5dbdb; background: #f8f9f9;
+  font: inherit; cursor: pointer; text-align: center;
+}
+.sim-item.active {
+  border-color: var(--primer); background: #ebf5fb;
+  box-shadow: 0 4px 0 var(--primer);
+}
+.sim-emo { font-size: 42px; line-height: 1; }
+.sim-name { font-size: 16px; font-weight: 800; color: var(--teks); }
+.sim-price {
+  font-size: 16px; font-weight: 900; color: var(--primer);
+  background: var(--emas); padding: 2px 10px; border-radius: 999px;
+}
+
+.sim-money-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+}
+@media (min-width: 560px) { .sim-money-grid { grid-template-columns: repeat(4, 1fr); } }
+.sim-money-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 8px; border-radius: 18px;
+  border: 4px solid #d5dbdb; background: #fff;
+  font: inherit; font-size: 18px; font-weight: 900; cursor: pointer;
+}
+.sim-money-btn.active {
+  border-color: var(--c, var(--primer)); background: var(--latar);
+  box-shadow: 0 4px 0 var(--c, var(--primer));
+}
+
+.sim-result .status-kurang { border-color: #c0392b; }
+.sim-result .status-pas { border-color: #1e8449; }
+.sim-result .status-kembali { border-color: #1a5276; }
+.res-icon { font-size: 54px; line-height: 1; }
+.res-title { font-size: 28px; font-weight: 900; color: var(--primer); }
+.res-desc { margin: 0; font-size: 19px; font-weight: 700; color: #2c3e50; }
+
+.change-box {
+  width: 100%; padding: 14px; border-radius: 20px;
+  background: var(--latar); margin-top: 6px;
+}
+.change-title { font-size: 18px; font-weight: 800; color: var(--primer); margin-bottom: 10px; }
+.change-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.change-note-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 16px; font-weight: 900; color: var(--teks);
+}

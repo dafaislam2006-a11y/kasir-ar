@@ -1,4 +1,4 @@
-/* KASIR — logika mode AR (MindAR.js + A-Frame) */
+/* KASIR — Logika Mode AR (MindAR.js + A-Frame) */
 (function () {
   const TARGETS_URL = "assets/targets.mind";
   const sceneEl = document.getElementById("scene");
@@ -7,7 +7,6 @@
   const guide = document.getElementById("scanGuide");
   const panel = document.getElementById("panel");
 
-  /* ---------- Layar status ---------- */
   function showStatus({ emo, title, text, buttons = [], spin = false }) {
     statusEl.classList.remove("hidden");
     document.getElementById("statusSpin").classList.toggle("hidden", !spin);
@@ -31,18 +30,16 @@
 
   const fallbackBtns = [
     { label: "🃏 Lihat Kartu", href: "gallery.html", cls: "emas" },
+    { label: "🛒 Simulasi Kantin", href: "simulasi.html", cls: "putih" },
     { label: "🔄 Coba lagi", onClick: () => location.reload() },
   ];
 
-  /* ---------- Buat target AR untuk tiap denominasi ---------- */
   function buildTargets() {
     DENOMS.forEach((d, i) => {
       const target = document.createElement("a-entity");
       target.setAttribute("mindar-image-target", `targetIndex: ${i}`);
       target.dataset.index = i;
 
-      // Kartu info (tekstur kanvas) tepat di atas kartu fisik.
-      // Lebar target MindAR = 1 unit; kartu rasio 5:7 → tinggi 1.4.
       const card = document.createElement("a-image");
       card.setAttribute("src", KASIR.cardTexture(d));
       card.setAttribute("width", "1");
@@ -58,7 +55,6 @@
         "property: position; from: 0 0 0.02; to: 0 0.03 0.08; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine");
       target.appendChild(card);
 
-      // Bintang emas berputar di sekitar kartu (efek ceria)
       const ring = document.createElement("a-entity");
       ring.setAttribute("position", "0 0 0.03");
       ring.setAttribute("animation__spin",
@@ -81,13 +77,9 @@
     });
   }
 
-  /* ---------- Saat kartu terlihat / hilang ---------- */
   let shown = -1;
   let lostTimer = null;
   let lastSpoken = { i: -1, t: 0 };
-
-  // Kartu baru dianggap "terdeteksi" setelah stabil CONFIRM_MS. Ini mencegah
-  // deteksi salah sesaat (mis. kartu lain terbaca sekejap) ikut diucapkan.
   const CONFIRM_MS = 350;
   const pending = {};
 
@@ -105,7 +97,6 @@
     if (shown !== i) renderPanel(d);
     shown = i;
     KASIR.buzz(80);
-    // Hindari mengulang suara terus-menerus kalau kartu sempat hilang sebentar
     const now = Date.now();
     if (lastSpoken.i !== i || now - lastSpoken.t > 6000) {
       KASIR.sayDenom(d);
@@ -117,7 +108,6 @@
     clearTimeout(pending[i]);
     card.setAttribute("scale", "0.001 0.001 0.001");
     if (shown !== i) return;
-    // Tunda sebentar supaya panel tidak berkedip saat tangan goyang
     lostTimer = setTimeout(() => {
       panel.classList.add("hidden");
       guide.classList.remove("hidden");
@@ -130,16 +120,18 @@
       <div class="info-card pop" style="--c:${d.color}">
         <div class="nominal">${d.label}</div>
         <div class="words">${d.words}</div>
+        ${KASIR.signHTML(d)}
+        <div class="buy"><span class="e">${d.buy.emoji}</span><span>${d.buy.text}<small>${d.buy.context}</small></span></div>
         <div class="row-btns">
           <button class="pill-btn emas" data-say>🔊 Dengar</button>
-          <a class="pill-btn putih" href="gallery.html#${d.nominal}">ℹ️ Info</a>
+          <a class="pill-btn putih" href="gallery.html#${d.nominal}">ℹ️ Detail</a>
+          <a class="pill-btn" href="simulasi.html?pay=${d.nominal}">🛒 Pakai Jajan</a>
         </div>
       </div>`;
     panel.querySelector("[data-say]").addEventListener("click", () => KASIR.sayDenom(d, true));
     panel.classList.remove("hidden");
   }
 
-  /* ---------- Mulai ---------- */
   async function init() {
     if (!window.isSecureContext) {
       showStatus({
@@ -154,21 +146,20 @@
       showStatus({
         emo: "📵",
         title: "Kamera tidak tersedia",
-        text: "Browser ini tidak bisa memakai kamera. Coba Chrome atau Safari terbaru.",
+        text: "Browser ini tidak bisa memakai kamera. Gunakan Mode Galeri atau Simulasi Kantin.",
         buttons: fallbackBtns,
       });
       return;
     }
 
-    // Pastikan file marker ada sebelum menyalakan kamera
     try {
       const r = await fetch(TARGETS_URL, { method: "GET", cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
     } catch (e) {
       showStatus({
         emo: "🧩",
-        title: "Marker belum ada",
-        text: "File <b>assets/targets.mind</b> tidak ditemukan. Guru: buat dulu di halaman <b>Buat Marker</b>.",
+        title: "Marker AR belum diperbarui",
+        text: "Silakan buat file <b>assets/targets.mind</b> baru di menu <b>Buat Marker</b> untuk 7 pecahan Rp 1.000 – Rp 100.000.",
         buttons: [{ label: "⚙️ Buat Marker", href: "compile.html", cls: "emas" }, fallbackBtns[0]],
       });
       return;
@@ -190,7 +181,7 @@
   sceneEl.addEventListener("arReady", () => {
     hideStatus();
     guide.classList.remove("hidden");
-    KASIR.speak("Arahkan kamera ke kartu");
+    KASIR.speak("Arahkan kamera ke kartu uang");
   });
 
   sceneEl.addEventListener("arError", () => {
@@ -202,7 +193,6 @@
     });
   });
 
-  // Matikan kamera saat keluar halaman (hemat baterai)
   window.addEventListener("pagehide", () => {
     try { sceneEl.systems["mindar-image-system"].stop(); } catch (e) {}
   });

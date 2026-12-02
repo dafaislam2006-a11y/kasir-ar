@@ -31,7 +31,7 @@
 
     <div class="note-box">
       <b>Urutan gambar penting!</b> Urutan harus sama dengan daftar uang di aplikasi:
-      0 = Rp 100, 1 = Rp 200, 2 = Rp 500, 3 = Rp 1.000, 4 = Rp 2.000, 5 = Rp 5.000, 6 = Rp 10.000.
+      0 = Rp 1.000, 1 = Rp 2.000, 2 = Rp 5.000, 3 = Rp 10.000, 4 = Rp 20.000, 5 = Rp 50.000, 6 = Rp 100.000.
     </div>
 
     <h3>Pilihan A — pakai kartu bawaan KASIR</h3>
@@ -41,7 +41,7 @@
     <h3>Pilihan B — pakai desain kartu sendiri</h3>
     <ol>
       <li>Siapkan 7 gambar kartu (JPG/PNG), kaya detail &amp; kontras tinggi.</li>
-      <li>Beri nama berurutan, mis. <code>0-100.png</code> … <code>6-10000.png</code>, lalu pilih semuanya.</li>
+      <li>Beri nama berurutan, mis. <code>0-1000.png</code> … <code>6-100000.png</code>, lalu pilih semuanya.</li>
     </ol>
     <input id="files" type="file" accept="image/*" multiple>
 
@@ -65,7 +65,7 @@
     // Versi CDN: https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js
     import { Compiler } from "./vendor/mindar-image.prod.js";
 
-    const DEFAULTS = [100, 200, 500, 1000, 2000, 5000, 10000].map((n) => `assets/markers/marker-${n}.png`);
+    const DEFAULTS = [1000, 2000, 5000, 10000, 20000, 50000, 100000].map((n) => `assets/markers/marker-${n}.png`);
     const log = (t) => (document.getElementById("log").textContent = t);
     const prog = document.getElementById("prog");
     const dl = document.getElementById("download");

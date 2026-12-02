@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a5276">
+  <title>KASIR — Simulasi Belanja Kantin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="index.html" aria-label="Kembali ke beranda">🏠</a>
+    <h1>SIMULASI</h1>
+    <button id="soundBtn" class="icon-btn" aria-label="Suara">🔊</button>
+  </header>
+
+  <main class="wrap">
+    <!-- Langkah 1: Pilih Jajanan / Barang -->
+    <section class="sim-box">
+      <div class="step-badge">1️⃣ Pilih Jajanan / Barang</div>
+      <div id="itemGrid" class="sim-items"></div>
+    </section>
+
+    <!-- Langkah 2: Pilih Uang yang Dibayarkan -->
+    <section class="sim-box">
+      <div class="step-badge">2️⃣ Pilih Uang yang Kamu Berikan</div>
+      <div id="payGrid" class="sim-money-grid"></div>
+    </section>
+
+    <!-- Langkah 3: Hasil Transaksi Visual & Audio -->
+    <section id="resultBox" class="sim-result hidden" aria-live="polite"></section>
+  </main>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/sound-toggle.js"></script>
+  <script>
+    let selectedItem = CANTEEN_ITEMS[2]; // default Roti Rp 3.000
+    let selectedPay = DENOMS[2]; // default Rp 5.000
+
+    const params = new URLSearchParams(location.search);
+    const payParam = Number(params.get("pay"));
+    if (payParam) {
+      const found = DENOMS.find((d) => d.nominal === payParam);
+      if (found) selectedPay = found;
+    }
+
+    const itemGrid = document.getElementById("itemGrid");
+    const payGrid = document.getElementById("payGrid");
+    const resultBox = document.getElementById("resultBox");
+
+    function renderItems() {
+      itemGrid.innerHTML = CANTEEN_ITEMS.map((item) => {
+        const active = selectedItem && selectedItem.id === item.id ? "active" : "";
+        return `
+          <button class="sim-item ${active}" data-id="${item.id}">
+            <span class="sim-emo">${item.emoji}</span>
+            <span class="sim-name">${item.name}</span>
+            <span class="sim-price">${KASIR.formatRp(item.price)}</span>
+          </button>`;
+      }).join("");
+
+      itemGrid.querySelectorAll(".sim-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedItem = CANTEEN_ITEMS.find((x) => x.id === btn.dataset.id);
+          renderItems();
+          evaluate(true);
+        });
+      });
+    }
+
+    function renderPay() {
+      payGrid.innerHTML = DENOMS.map((d) => {
+        const active = selectedPay && selectedPay.nominal === d.nominal ? "active" : "";
+        return `
+          <button class="sim-money-btn ${active}" data-nom="${d.nominal}" style="--c:${d.color}">
+            ${KASIR.moneyHTML(d, "xs")}
+            <span>${d.label}</span>
+          </button>`;
+      }).join("");
+
+      payGrid.querySelectorAll(".sim-money-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedPay = DENOMS.find((x) => x.nominal === Number(btn.dataset.nom));
+          renderPay();
+          evaluate(true);
+        });
+      });
+    }
+
+    function evaluate(speakNow = false) {
+      if (!selectedItem || !selectedPay) return;
+      resultBox.classList.remove("hidden");
+
+      const price = selectedItem.price;
+      const paid = selectedPay.nominal;
+      const diff = paid - price;
+
+      if (diff < 0) {
+        const kurang = Math.abs(diff);
+        resultBox.innerHTML = `
+          <div class="info-card pop status-kurang">
+            <div class="res-icon">❌</div>
+            <div class="res-title">Uang Belum Cukup</div>
+            <p class="res-desc">
+              Harga <b>${selectedItem.name}</b> adalah <b>${KASIR.formatRp(price)}</b>.<br>
+              Uang kamu <b>${KASIR.formatRp(paid)}</b> (Kurang <b>${KASIR.formatRp(kurang)}</b>).
+            </p>
+            <div class="sign-badge" style="--c:#c0392b">
+              <span class="sign-hand">🙅</span>
+              <span class="sign-label">Pilih uang yang lebih besar</span>
+            </div>
+            <button class="pill-btn emas" id="sayResBtn">🔊 Dengar Penjelasan</button>
+          </div>`;
+        const msg = `Uang belum cukup. Harga ${selectedItem.name} ${price} rupiah, uang kamu ${paid} rupiah. Kurang ${kurang} rupiah.`;
+        document.getElementById("sayResBtn").addEventListener("click", () => KASIR.speak(msg, true));
+        if (speakNow) { KASIR.speak(msg); KASIR.buzz([100, 80, 100]); }
+      } else if (diff === 0) {
+        resultBox.innerHTML = `
+          <div class="info-card pop status-pas">
+            <div class="res-icon">✅</div>
+            <div class="res-title">Uang Pas! Tidak Ada Kembalian</div>
+            <p class="res-desc">
+              Kamu membeli <b>${selectedItem.emoji} ${selectedItem.name}</b> seharga <b>${KASIR.formatRp(price)}</b> dengan uang pas <b>${KASIR.formatRp(paid)}</b>.
+            </p>
+            <div class="sign-badge" style="--c:#1e8449">
+              <span class="sign-hand">👍</span>
+              <span class="sign-label">Transaksi Berhasil · Uang Pas</span>
+            </div>
+            <button class="pill-btn emas" id="sayResBtn">🔊 Dengar Penjelasan</button>
+          </div>`;
+        const msg = `Hebat! Uang pas ${paid} rupiah untuk membeli ${selectedItem.name}. Tidak ada uang kembalian.`;
+        document.getElementById("sayResBtn").addEventListener("click", () => KASIR.speak(msg, true));
+        if (speakNow) { KASIR.speak(msg); KASIR.buzz(120); }
+      } else {
+        const notes = KASIR.calcChangeNotes(diff);
+        const notesHTML = notes.map((n) => `
+          <div class="change-note-item">
+            ${KASIR.moneyHTML(n, "md")}
+            <span>${n.label}</span>
+          </div>`).join("");
+        resultBox.innerHTML = `
+          <div class="info-card pop status-kembali">
+            <div class="res-icon">💰</div>
+            <div class="res-title">Kembalian Kamu: ${KASIR.formatRp(diff)}</div>
+            <p class="res-desc">
+              Bayar <b>${KASIR.formatRp(paid)}</b> − Harga <b>${KASIR.formatRp(price)}</b> = Kembali <b>${KASIR.formatRp(diff)}</b>
+            </p>
+            <div class="change-box">
+              <div class="change-title">👇 Pastikan kamu menerima uang kembalian ini:</div>
+              <div class="change-list">${notesHTML}</div>
+            </div>
+            <button class="pill-btn emas" id="sayResBtn">🔊 Dengar Penjelasan</button>
+          </div>`;
+        const msg = `Kamu membayar ${paid} rupiah untuk ${selectedItem.name} seharga ${price} rupiah. Uang kembalian kamu adalah ${diff} rupiah.`;
+        document.getElementById("sayResBtn").addEventListener("click", () => KASIR.speak(msg, true));
+        if (speakNow) { KASIR.speak(msg); KASIR.buzz(150); }
+      }
+    }
+
+    renderItems();
+    renderPay();
+    evaluate(false);
+  </script>
+</body>
+</html>
