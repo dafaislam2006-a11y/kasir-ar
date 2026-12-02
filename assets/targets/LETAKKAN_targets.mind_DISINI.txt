@@ -1,0 +1,1 @@
+Simpan file hasil kompilasi gambar kartu uang bernama targets.mind di folder ini.
