@@ -5,7 +5,7 @@ let appState = {
   studentName: "Murid SLB",
   passphrase: "saya setuju bayar",
   faceRegistered: false,
-  faceSignature: null, // Histogram warna/kecerahan wajah sederhana untuk pencocokan lokal
+  faceSignature: null,
   balance: 25000,
   dailyLimit: 50000,
   transactions: [
@@ -113,7 +113,7 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 });
 
 // ==========================================
-// 1. MODUL WEBAR UANG TUNAI (MindAR)
+// 1. MODUL WEBAR UANG TUNAI (MindAR v2 Fix)
 // ==========================================
 let arStarted = false;
 let lastDetectedIndex = -1;
@@ -126,7 +126,6 @@ document.getElementById("btn-repeat-tts").addEventListener("click", () => {
 document.getElementById("btn-start-ar").addEventListener("click", async () => {
   if (arStarted) return;
 
-  // Cek ketersediaan file targets.mind terlebih dahulu
   try {
     const checkFile = await fetch("./assets/targets.mind", { method: "HEAD" });
     if (!checkFile.ok) {
@@ -159,18 +158,27 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
     <a-scene
       mindar-image="imageTargetSrc: ./assets/targets.mind; autoStart: true; uiScanning: yes;"
       color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights"
+      renderer="colorManagement: true, physicallyCorrectLights, alpha: true"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
       embedded
-      style="width:100%; height:100%;"
+      style="width:100%; height:100%; position:relative;"
     >
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       ${entitiesHTML}
     </a-scene>
   `;
 
-  // Pasang event listener targetFound setelah scene dirender
+  // Pindahkan video feed dari MindAR masuk ke dalam #ar-wrapper agar tidak tertutup layer hitam
+  const sceneEl = container.querySelector("a-scene");
+  sceneEl.addEventListener("arReady", () => {
+    const arVideo = document.querySelector("video:not(.preview-cam)");
+    const wrapper = document.getElementById("ar-wrapper");
+    if (arVideo && wrapper && arVideo.parentElement !== wrapper) {
+      wrapper.insertBefore(arVideo, wrapper.firstChild);
+    }
+  });
+
   setTimeout(() => {
     for (let i = 0; i <= 14; i++) {
       const entity = document.getElementById(`target-entity-${i}`);
@@ -201,7 +209,6 @@ function computeSimpleFaceSignature(videoEl, canvasEl) {
   canvasEl.width = 64;
   canvasEl.height = 64;
   ctx.drawImage(videoEl, 0, 0, 64, 64);
-  // Ambil area tengah wajah (16x16 sampai 48x48)
   const imgData = ctx.getImageData(16, 16, 32, 32).data;
   let rSum = 0, gSum = 0, bSum = 0;
   const pixels = imgData.length / 4;
@@ -315,7 +322,6 @@ document.getElementById("btn-start-qr").addEventListener("click", () => {
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 220, height: 220 } },
       (decodedText) => {
-        // Format QR diharapkan: "NAMA_MERCHANT|NOMINAL" contoh: "Kantin|15000" atau angka langsung "15000"
         let merchant = "Merchant Sekolah";
         let amount = 5000;
 
@@ -352,7 +358,6 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
     return;
   }
 
-  // Cek limit harian
   const todayStr = new Date().toLocaleDateString("id-ID");
   const spentToday = appState.transactions
     .filter((t) => t.type === "PAYMENT" && t.dateOnly === todayStr)
@@ -373,7 +378,6 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
     statusEl.textContent = "Memindai wajah murid...";
     speak("Arahkan wajah ke kamera dan ucapkan kata sandi suara Anda.");
 
-    // Tunggu 1.5 detik lalu cocokkan wajah
     setTimeout(() => {
       const currentSig = computeSimpleFaceSignature(videoEl, document.getElementById("verify-canvas"));
       const diff =
@@ -381,7 +385,6 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
         Math.abs(currentSig.g - appState.faceSignature.g) +
         Math.abs(currentSig.b - appState.faceSignature.b);
 
-      // Toleransi pencahayaan kamera
       if (diff > 160) {
         statusEl.textContent = "Wajah tidak cocok! Pastikan pencahayaan cukup.";
         speak("Verifikasi wajah gagal. Wajah tidak sesuai.");
@@ -407,7 +410,6 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
         stream.getTracks().forEach((t) => t.stop());
 
         if (spoken.includes(appState.passphrase) || appState.passphrase.includes(spoken)) {
-          // Sukses Bayar
           appState.balance -= pendingBill.amount;
           appState.transactions.push({
             id: Date.now(),
@@ -498,5 +500,4 @@ document.getElementById("btn-save-limit").addEventListener("click", () => {
   alert("Batas jajan harian berhasil diperbarui!");
 });
 
-// Inisialisasi awal
 loadState();
