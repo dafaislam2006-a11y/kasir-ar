@@ -1,4 +1,4 @@
-// RupiahPintar AR v9 — Main AR Application Logic
+// RupiahPintar AR v9fix — Main AR Logic (mobile-fixed)
 
 let arSystem = null;
 let currentMode = 1;
@@ -8,12 +8,15 @@ let tunaiTerkumpul = 0;
 let tagihanBelanja = 0;
 let tunaiUntukBayar = 0;
 let activeTargetIndex = -1;
+let modeSimulasi = false;
 
+// --- URL param mode ---
 function getMode() {
   const params = new URLSearchParams(window.location.search);
   return parseInt(params.get('mode') || '1');
 }
 
+// --- TTS ---
 function bicara(teks) {
   const now = Date.now();
   if (now - lastSpokenTime < SPEAK_DELAY) return;
@@ -26,14 +29,17 @@ function bicara(teks) {
   speechSynthesis.speak(utt);
 }
 
+// --- Vibration ---
 function getar(pola) {
-  if (navigator.vibrate) navigator.vibrate(pola);
+  try { if (navigator.vibrate) navigator.vibrate(pola); } catch(e) {}
 }
 
+// --- Format rupiah ---
 function fmt(val) {
   return 'Rp' + val.toLocaleString('id-ID');
 }
 
+// --- Panel info ---
 function tampilkanPanel(html) {
   const panel = document.getElementById('info-panel');
   if (panel) { panel.innerHTML = html; panel.classList.add('aktif'); }
@@ -44,6 +50,7 @@ function sembunyikanPanel() {
   if (panel) { panel.classList.remove('aktif'); panel.innerHTML = ''; }
 }
 
+// --- Keaslian overlay ---
 function tampilkanKeaslian(data) {
   const html = `
     <div class="keaslian-panel">
@@ -62,6 +69,7 @@ function sembunyikanKeaslian() {
   document.getElementById('keaslian-overlay').style.display = 'none';
 }
 
+// --- AR Scene builder ---
 function bangunARScene() {
   const sceneEl = document.getElementById('ar-scene');
   if (!sceneEl) return;
@@ -72,7 +80,7 @@ function bangunARScene() {
     const isCard = i === 15;
     const color = isCard ? CARD_DATA.warna : (data ? data.warna : '#888');
     const label = isCard ? 'KARTU CASHLESS' : (data ? data.label : '');
-    const sub = isCard ? CARD_DATA.nama : (data ? `Emisi ${data.emisi}` : '');
+    const sub = isCard ? CARD_DATA.nama : (data ? 'Emisi ' + data.emisi : '');
     entitiesHTML += `
       <a-entity mindar-image-target="targetIndex: ${i}" id="target-${i}">
         <a-plane color="${color}" width="1" height="0.6" position="0 0 0" opacity="0.85">
@@ -84,7 +92,7 @@ function bangunARScene() {
   sceneEl.innerHTML = `<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>${entitiesHTML}`;
   sceneEl.addEventListener('loaded', () => {
     for (let i = 0; i < totalTargets; i++) {
-      const el = document.getElementById(`target-${i}`);
+      const el = document.getElementById('target-' + i);
       if (!el) continue;
       const idx = i;
       el.addEventListener('targetFound', () => handleTargetFound(idx));
@@ -93,10 +101,14 @@ function bangunARScene() {
   });
 }
 
+// --- Target handlers ---
 function handleTargetFound(idx) {
   activeTargetIndex = idx;
-  if (idx === 15) { handleKartu(); }
-  else {
+  const scanGuide = document.getElementById('scan-guide');
+  if (scanGuide) scanGuide.style.display = 'none';
+  if (idx === 15) {
+    handleKartu();
+  } else {
     const data = CURRENCY_DATA[idx];
     if (!data) return;
     getar(data.vibrate);
@@ -107,31 +119,44 @@ function handleTargetFound(idx) {
 }
 
 function handleTargetLost(idx) {
-  if (idx === activeTargetIndex) { activeTargetIndex = -1; sembunyikanPanel(); }
+  if (idx === activeTargetIndex) {
+    activeTargetIndex = -1;
+    sembunyikanPanel();
+    setTimeout(() => {
+      if (activeTargetIndex === -1) {
+        const sg = document.getElementById('scan-guide');
+        if (sg) sg.style.display = 'flex';
+      }
+    }, 500);
+  }
 }
 
+// --- Mode 1: Pendeteksi ---
 function handleMode1Uang(data) {
-  bicara(`${data.label} Emisi ${data.emisi}. Pahlawan ${data.pahlawan}.`);
+  bicara(data.label + ' Emisi ' + data.emisi + '. Pahlawan ' + data.pahlawan + '.');
   tampilkanPanel(`
-    <div class="panel-uang" style="border-left: 4px solid ${data.warna}">
+    <div class="panel-uang" style="border-left: 4px solid ${data.warna}; padding-left: 12px;">
       <div class="panel-nominal">${data.label}</div>
       <div class="panel-sub">Emisi ${data.emisi} · ${data.pahlawan}</div>
       <p class="panel-desc">${data.deskripsi}</p>
       <div class="panel-setara">🔄 ${data.setara.join(' · ')}</div>
-      <div class="panel-aksi"><button class="btn-keaslian" onclick="tampilkanKeaslian(CURRENCY_DATA[${data.index}])">🔍 Ciri Keaslian</button></div>
+      <div class="panel-aksi">
+        <button class="btn-keaslian" onclick="tampilkanKeaslian(CURRENCY_DATA[${data.index}])">🔍 Ciri Keaslian</button>
+      </div>
     </div>`);
 }
 
+// --- Mode 2: Hitung Tunai ---
 function handleMode2Uang(data) {
   tunaiTerkumpul += data.nominal;
   getar(data.vibrate);
-  bicara(`Ditambahkan ${data.label}. Total tunai ${fmt(tunaiTerkumpul)}`);
+  bicara('Ditambahkan ' + data.label + '. Total tunai ' + fmt(tunaiTerkumpul));
   updateMode2Panel();
 }
 
 function updateMode2Panel() {
-  const panel = document.getElementById('mode2-info');
-  if (panel) panel.innerHTML = `<span class="total-label">Total Tunai:</span> <span class="total-val">${fmt(tunaiTerkumpul)}</span>`;
+  const el = document.getElementById('total-tunai-val');
+  if (el) el.textContent = fmt(tunaiTerkumpul);
 }
 
 function tambahTunaiManual() {
@@ -139,7 +164,7 @@ function tambahTunaiManual() {
   const num = parseInt(val);
   if (!isNaN(num) && num > 0) {
     tunaiTerkumpul += num;
-    bicara(`Ditambahkan ${fmt(num)}. Total ${fmt(tunaiTerkumpul)}`);
+    bicara('Ditambahkan ' + fmt(num) + '. Total ' + fmt(tunaiTerkumpul));
     updateMode2Panel();
   }
 }
@@ -154,55 +179,79 @@ function topUpKeKartu() {
 }
 
 function resetTunai() {
-  tunaiTerkumpul = 0;
-  updateMode2Panel();
-  bicara('Total tunai direset.');
+  tunaiTerkumpul = 0; updateMode2Panel(); bicara('Total tunai direset.');
 }
 
+// --- Mode 3: Kasir ---
 function handleMode3Uang(data) {
   tunaiUntukBayar += data.nominal;
   getar(data.vibrate);
-  bicara(`${data.label} dipindai.`);
+  bicara(data.label + ' dipindai.');
   updateMode3Panel();
 }
 
 function updateMode3Panel() {
   const panel = document.getElementById('mode3-info');
   if (!panel) return;
-  if (tagihanBelanja <= 0) { panel.innerHTML = `<p>Masukkan tagihan belanja terlebih dahulu.</p>`; return; }
+  if (tagihanBelanja <= 0) { panel.innerHTML = '<p style="color:rgba(255,255,255,0.65);font-size:0.8rem">Tekan "Atur Tagihan" lalu scan uang atau kartu</p>'; return; }
   const selisih = tunaiUntukBayar - tagihanBelanja;
   let status = '';
-  if (selisih < 0) { status = `<span class="status-kurang">⚠️ Kurang ${fmt(Math.abs(selisih))}</span>`; bicara(`Uang kurang ${fmt(Math.abs(selisih))}`);
-  } else if (selisih === 0) { status = `<span class="status-pas">✅ Pas!</span>`; bicara('Uang pas!');
-  } else { status = `<span class="status-lebih">💚 Kembalian ${fmt(selisih)}</span>`; bicara(`Kembalian ${fmt(selisih)}`); }
-  panel.innerHTML = `<div>Tagihan: <strong>${fmt(tagihanBelanja)}</strong></div><div>Tunai: <strong>${fmt(tunaiUntukBayar)}</strong></div><div class="status-row">${status}</div>`;
+  if (selisih < 0) {
+    status = '<span class="status-kurang">⚠️ Kurang ' + fmt(Math.abs(selisih)) + '</span>';
+    bicara('Uang kurang ' + fmt(Math.abs(selisih)));
+  } else if (selisih === 0) {
+    status = '<span class="status-pas">✅ Pas!</span>';
+    bicara('Uang pas!');
+  } else {
+    status = '<span class="status-lebih">💚 Kembalian ' + fmt(selisih) + '</span>';
+    bicara('Kembalian ' + fmt(selisih));
+  }
+  panel.innerHTML =
+    '<div>Tagihan: <strong>' + fmt(tagihanBelanja) + '</strong></div>' +
+    '<div>Tunai: <strong>' + fmt(tunaiUntukBayar) + '</strong></div>' +
+    '<div class="status-row">' + status + '</div>';
 }
 
 function setTagihan() {
   const val = prompt('Masukkan nominal tagihan belanja:');
   const num = parseInt(val);
-  if (!isNaN(num) && num > 0) { tagihanBelanja = num; tunaiUntukBayar = 0; updateMode3Panel(); bicara(`Tagihan ${fmt(num)} ditetapkan. Silakan scan uang.`); }
+  if (!isNaN(num) && num > 0) {
+    tagihanBelanja = num; tunaiUntukBayar = 0;
+    updateMode3Panel();
+    bicara('Tagihan ' + fmt(num) + ' ditetapkan. Silakan scan uang.');
+  }
 }
 
 function resetKasir() {
-  tagihanBelanja = 0; tunaiUntukBayar = 0; updateMode3Panel(); bicara('Kasir direset.');
+  tagihanBelanja = 0; tunaiUntukBayar = 0;
+  updateMode3Panel(); bicara('Kasir direset.');
 }
 
+// --- Kartu Cashless ---
 function handleKartu() {
   const saldo = Wallet.getSaldo();
   getar(CARD_DATA.vibrate);
   if (currentMode === 1) {
-    bicara(`Kartu ${CARD_DATA.nama}. Saldo ${fmt(saldo)}.`);
-    tampilkanPanel(`<div class="panel-kartu"><div class="panel-nominal" style="color:${CARD_DATA.warna}">💳 ${CARD_DATA.jenis}</div><div class="panel-sub">${CARD_DATA.nama} · ${CARD_DATA.id}</div><div class="saldo-besar">${fmt(saldo)}</div><div class="batas-info">Batas harian: ${fmt(CARD_DATA.batasTransaksiHarian)} · Terpakai hari ini: ${fmt(Wallet.getTransaksiHariIni())}</div></div>`);
+    bicara('Kartu ' + CARD_DATA.nama + '. Saldo ' + fmt(saldo) + '.');
+    tampilkanPanel(`
+      <div class="panel-kartu">
+        <div class="panel-nominal" style="color:${CARD_DATA.warna}">💳 ${CARD_DATA.jenis}</div>
+        <div class="panel-sub">${CARD_DATA.nama} · ${CARD_DATA.id}</div>
+        <div class="saldo-besar">${fmt(saldo)}</div>
+        <div class="batas-info">Batas harian: ${fmt(CARD_DATA.batasTransaksiHarian)} · Terpakai hari ini: ${fmt(Wallet.getTransaksiHariIni())}</div>
+      </div>`);
   } else if (currentMode === 2) {
-    bicara(`Kartu terdeteksi. Saldo: ${fmt(saldo)}.`);
+    bicara('Kartu terdeteksi. Saldo: ' + fmt(saldo) + '.');
     updateSaldoDisplay();
   } else if (currentMode === 3) {
     if (tagihanBelanja <= 0) { bicara('Masukkan tagihan terlebih dahulu.'); return; }
     const hasil = Wallet.bayar(tagihanBelanja);
     bicara(hasil.pesan);
     alert(hasil.pesan);
-    if (hasil.ok) { getar([100, 50, 100]); updateSaldoDisplay(); tagihanBelanja = 0; tunaiUntukBayar = 0; updateMode3Panel(); }
+    if (hasil.ok) {
+      getar([100, 50, 100]); updateSaldoDisplay();
+      tagihanBelanja = 0; tunaiUntukBayar = 0; updateMode3Panel();
+    }
   }
 }
 
@@ -211,37 +260,164 @@ function updateSaldoDisplay() {
   if (el) el.textContent = fmt(Wallet.getSaldo());
 }
 
+// --- Simulasi (tombol virtual, tanpa kamera) ---
+function simulasi(idx) {
+  handleTargetFound(idx);
+}
+
+function simulasiLost() {
+  sembunyikanPanel();
+  activeTargetIndex = -1;
+}
+
+// --- Aktifkan mode simulasi ---
+function aktifkanModeSimulasi() {
+  modeSimulasi = true;
+  // Sembunyikan cam-screen, scene, scan-guide
+  const camScreen = document.getElementById('cam-screen');
+  if (camScreen) {
+    camScreen.innerHTML = `
+      <div class="cam-box">
+        <div style="font-size:2.5rem;margin-bottom:12px">📱</div>
+        <h2 style="color:#FFD700">Mode Simulasi Aktif</h2>
+        <p>File <code>targets.mind</code> belum tersedia.<br>Gunakan tombol nominal di bawah untuk demo semua fitur AR tanpa kamera.</p>
+        <button class="btn-cam" onclick="masukSimulasi()">Mulai Simulasi Demo ▶</button>
+        <p style="font-size:0.68rem;color:rgba(255,255,255,0.4);margin-top:16px">Compile targets.mind via MindAR Compiler untuk mode AR penuh</p>
+      </div>`;
+  }
+}
+
+function masukSimulasi() {
+  const camScreen = document.getElementById('cam-screen');
+  if (camScreen) camScreen.style.display = 'none';
+
+  const topbar = document.getElementById('topbar');
+  if (topbar) topbar.style.display = 'flex';
+
+  const simPanel = document.getElementById('sim-panel');
+  if (simPanel) simPanel.style.display = 'block';
+
+  const mode = getMode();
+  if (mode === 2) document.getElementById('ctrl-mode2').style.display = 'block';
+  if (mode === 3) document.getElementById('ctrl-mode3').style.display = 'block';
+
+  updateSaldoDisplay();
+  bicara('Mode simulasi aktif. Tekan nominal uang untuk demo.');
+}
+
+// --- Camera permission + AR start ---
+async function mintaIzinKamera() {
+  const btnCam = document.getElementById('btn-cam');
+  const camErr = document.getElementById('cam-err');
+  const camTitle = document.getElementById('cam-title');
+  const camDesc = document.getElementById('cam-desc');
+
+  if (btnCam) { btnCam.disabled = true; btnCam.textContent = 'Meminta izin kamera...'; }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    stream.getTracks().forEach(t => t.stop());
+    return true;
+  } catch (e) {
+    if (camErr) {
+      camErr.style.display = 'block';
+      if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
+        camErr.innerHTML = '❌ Izin kamera ditolak.<br>Buka Pengaturan Browser → Izin Situs → Kamera → Izinkan, lalu muat ulang halaman.';
+      } else if (e.name === 'NotFoundError') {
+        camErr.innerHTML = '❌ Kamera tidak ditemukan di perangkat ini.';
+      } else {
+        camErr.innerHTML = '❌ Gagal akses kamera: ' + e.message;
+      }
+    }
+    if (btnCam) { btnCam.disabled = false; btnCam.textContent = 'Coba Lagi'; }
+    if (camTitle) camTitle.textContent = 'Gagal Akses Kamera';
+    return false;
+  }
+}
+
+async function mulaiAR() {
+  const izin = await mintaIzinKamera();
+  if (!izin) return;
+
+  // Sembunyikan cam-screen, tampilkan loading
+  const camScreen = document.getElementById('cam-screen');
+  if (camScreen) camScreen.style.display = 'none';
+
+  const loadingOverlay = document.getElementById('loading-overlay');
+  const loadingText = document.getElementById('loading-text');
+  if (loadingOverlay) loadingOverlay.style.display = 'flex';
+  if (loadingText) loadingText.textContent = 'Memuat AR...';
+
+  // Tampilkan a-scene
+  const sceneEl = document.getElementById('ar-scene');
+  if (sceneEl) sceneEl.style.display = 'block';
+
+  // Build AR scene entities
+  bangunARScene();
+
+  // Wait for scene to load then start
+  const doStart = () => {
+    arSystem = sceneEl.systems['mindar-image-system'];
+    if (loadingText) loadingText.textContent = 'Memulai kamera AR...';
+    setTimeout(() => {
+      if (arSystem) {
+        arSystem.start();
+        if (loadingOverlay) loadingOverlay.style.display = 'none';
+        const topbar = document.getElementById('topbar');
+        if (topbar) topbar.style.display = 'flex';
+        const scanGuide = document.getElementById('scan-guide');
+        if (scanGuide) scanGuide.style.display = 'flex';
+        updateSaldoDisplay();
+      }
+    }, 800);
+  };
+
+  if (sceneEl.hasLoaded) {
+    doStart();
+  } else {
+    sceneEl.addEventListener('loaded', doStart, { once: true });
+  }
+}
+
+// --- Main init ---
 async function inisialisasiAR() {
   currentMode = getMode();
-  document.getElementById('mode-label').textContent = ['', 'Pendeteksi Uang & Kartu', 'Hitung Tunai & Top-Up', 'Kasir & Scan Kartu'][currentMode] || '';
-  const sceneEl = document.querySelector('a-scene');
-  if (!sceneEl) return;
-  arSystem = sceneEl.systems['mindar-image-system'];
+
+  // Check targets.mind
+  let adaTargets = false;
   try {
     const res = await fetch('assets/targets/targets.mind', { method: 'HEAD' });
-    if (!res.ok) throw new Error('File tidak ditemukan');
-  } catch {
-    tampilkanError('File targets.mind belum tersedia. Silakan compile terlebih dahulu menggunakan MindAR Compiler, lalu letakkan di folder assets/targets/');
+    adaTargets = res.ok;
+  } catch (e) {
+    adaTargets = false;
+  }
+
+  if (!adaTargets) {
+    // Mode simulasi
+    aktifkanModeSimulasi();
     return;
   }
-  bangunARScene();
-  updateSaldoDisplay();
-  setTimeout(() => { if (arSystem) arSystem.start(); }, 500);
+
+  // Cek dukungan kamera
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const camTitle = document.getElementById('cam-title');
+    const camDesc = document.getElementById('cam-desc');
+    const btnCam = document.getElementById('btn-cam');
+    if (camTitle) camTitle.textContent = 'Kamera Tidak Didukung';
+    if (camDesc) camDesc.textContent = 'Browser ini tidak mendukung akses kamera. Gunakan Chrome atau Firefox terbaru di HTTPS.';
+    if (btnCam) btnCam.style.display = 'none';
+    return;
+  }
+
+  // Tampilkan cam-screen untuk minta izin (butuh user gesture di mobile)
+  // Cam screen sudah ada di HTML, tinggal tampilkan
+  const camScreen = document.getElementById('cam-screen');
+  if (camScreen) camScreen.style.display = 'flex';
 }
 
-function tampilkanError(pesan) {
-  const el = document.getElementById('error-banner');
-  if (el) { el.textContent = '⚠️ ' + pesan; el.style.display = 'block'; }
-}
-
+// --- Kembali ke menu ---
 function kembaliMenu() {
   if (arSystem) { try { arSystem.stop(); } catch (e) {} }
   if (window.speechSynthesis) speechSynthesis.cancel();
   window.location.href = 'index.html';
 }
-
-window.addEventListener('DOMContentLoaded', () => {
-  if (document.getElementById('ar-scene')) {
-    document.querySelector('a-scene').addEventListener('loaded', inisialisasiAR);
-  }
-});

@@ -2,8 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1A237E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RupiahPintar AR v9</title>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -16,14 +19,12 @@
     <p>AUGMENTED REALITY · v9</p>
   </div>
 
-  <!-- Saldo Kartu -->
   <div class="saldo-card">
     <span class="saldo-label">Saldo Kartu Cashless</span>
     <div class="saldo-nilai" id="saldo-display">Memuat...</div>
-    <div class="saldo-id" id="kartu-id">Ahmad Hidayat · RP-DIS-0024</div>
+    <div class="saldo-id">Ahmad Hidayat · RP-DIS-0024</div>
   </div>
 
-  <!-- Menu Utama -->
   <nav class="menu-grid" role="navigation" aria-label="Menu Utama">
 
     <button class="menu-btn" onclick="bukaModeAR(1)" aria-label="Pendeteksi Uang dan Kartu">
@@ -59,34 +60,18 @@
 
 </main>
 
-<script src="assets/js/data.js"><\/script>
-<script src="assets/js/wallet.js"><\/script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/wallet.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    const saldo = Wallet.getSaldo();
-    document.getElementById('saldo-display').textContent = Wallet.formatRupiah(saldo);
+    try {
+      const saldo = Wallet.getSaldo();
+      document.getElementById('saldo-display').textContent = Wallet.formatRupiah(saldo);
+    } catch(e) {}
   });
 
-  async function bukaModeAR(mode) {
-    try {
-      const res = await fetch('assets/targets/targets.mind', { method: 'HEAD' });
-      if (!res.ok) throw new Error();
-      window.location.href = `ar.html?mode=${mode}`;
-    } catch {
-      showTargetError();
-      return;
-    }
-  }
-
-  function showTargetError() {
-    let banner = document.getElementById('target-err');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'target-err';
-      banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#C62828;color:white;padding:16px;font-size:0.82rem;font-weight:600;z-index:999;line-height:1.5;text-align:center;';
-      document.body.appendChild(banner);
-    }
-    banner.innerHTML = '⚠️ File <code>targets.mind</code> belum tersedia.<br>Compile dulu via MindAR Image Targets Compiler, lalu letakkan di <code>assets\/targets\/</code>.<br><a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile" target="_blank" style="color:#FFD700">Buka Compiler ↗<\/a> &nbsp;<button onclick="this.parentNode.remove()" style="margin-left:12px;background:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:600;color:#C62828">Tutup<\/button>';
+  function bukaModeAR(mode) {
+    window.location.href = 'ar.html?mode=' + mode;
   }
 </script>
 </body>

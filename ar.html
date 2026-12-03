@@ -2,29 +2,51 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <title>RupiahPintar AR — Scanner</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/aframe@1.4.2/dist/aframe.min.js"><\/script>
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"><\/script>
-  <style>
-    body { margin: 0; overflow: hidden; background: black; }
-    a-scene { display: block; }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.4.2/dist/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 </head>
 <body class="ar-page">
 
+<!-- A-Frame AR Scene -->
 <a-scene
   id="ar-scene"
   mindar-image="imageTargetSrc: assets/targets/targets.mind; autoStart: false; maxTrack: 3; uiError: no; uiLoading: no; uiScanning: no;"
   color-space="sRGB"
   renderer="colorManagement: true, physicallyCorrectLights: true"
   vr-mode-ui="enabled: false"
-  device-orientation-permission-ui="enabled: false">
+  device-orientation-permission-ui="enabled: false"
+  style="display:none">
 </a-scene>
 
-<header class="ar-topbar">
+<!-- Loading Overlay -->
+<div id="loading-overlay" style="display:none">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <p id="loading-text">Memuat AR...</p>
+    <p style="font-size:0.7rem;color:rgba(255,255,255,0.5);margin-top:4px">Mohon tunggu beberapa detik</p>
+  </div>
+</div>
+
+<!-- Camera Permission Screen -->
+<div id="cam-screen">
+  <div class="cam-box">
+    <div style="font-size:3rem;margin-bottom:16px">📷</div>
+    <h2 id="cam-title">Izin Kamera</h2>
+    <p id="cam-desc">Aplikasi AR membutuhkan akses kamera untuk mengenali uang. Tekan tombol di bawah lalu pilih <strong>Allow / Izinkan</strong>.</p>
+    <button class="btn-cam" id="btn-cam" onclick="mulaiAR()">Aktifkan Kamera &amp; Mulai AR</button>
+    <p id="cam-err" style="display:none;color:#FF6B6B;font-size:0.78rem;margin-top:12px"></p>
+  </div>
+</div>
+
+<!-- Top Bar -->
+<header class="ar-topbar" style="display:none" id="topbar">
   <button class="btn-menu" onclick="kembaliMenu()" aria-label="Kembali ke Menu">🏠</button>
   <span class="mode-label" id="mode-label">Memuat...</span>
   <div class="saldo-mini">
@@ -32,31 +54,34 @@
   </div>
 </header>
 
-<div id="error-banner" role="alert"></div>
-
-<div class="scan-guide" id="scan-guide" aria-label="Arahkan kamera ke uang">
+<!-- Scan guide -->
+<div class="scan-guide" id="scan-guide" style="display:none">
   <div class="scan-box">
     <div class="scan-line"></div>
   </div>
   <p class="scan-hint">Arahkan kamera ke uang atau kartu</p>
 </div>
 
+<!-- Info panel (mode 1) -->
 <div id="info-panel" role="region" aria-label="Informasi uang terdeteksi"></div>
 
+<!-- Keaslian overlay -->
 <div id="keaslian-overlay" role="dialog" aria-modal="true" aria-label="Ciri keaslian uang"></div>
 
+<!-- Mode 2: Hitung Tunai -->
 <div class="bottom-controls" id="ctrl-mode2" style="display:none">
   <div id="mode2-info">
     <span class="total-label">Total Tunai:</span>
-    <span class="total-val">Rp0</span>
+    <span class="total-val" id="total-tunai-val">Rp0</span>
   </div>
   <div class="btn-row">
-    <button class="btn-action" onclick="tambahTunaiManual()">➕ Tambah Manual</button>
-    <button class="btn-action success" onclick="topUpKeKartu()">💳 Top-Up Kartu</button>
+    <button class="btn-action" onclick="tambahTunaiManual()">➕ Manual</button>
+    <button class="btn-action success" onclick="topUpKeKartu()">💳 Top-Up</button>
     <button class="btn-action warn" onclick="resetTunai()">🔄 Reset</button>
   </div>
 </div>
 
+<!-- Mode 3: Kasir -->
 <div class="bottom-controls" id="ctrl-mode3" style="display:none">
   <div id="mode3-info">
     <p style="color:rgba(255,255,255,0.65);font-size:0.8rem">Tekan "Atur Tagihan" lalu scan uang atau kartu</p>
@@ -67,28 +92,38 @@
   </div>
 </div>
 
-<script src="assets/js/data.js"><\/script>
-<script src="assets/js/wallet.js"><\/script>
-<script src="assets/js/app.js"><\/script>
+<!-- SIMULASI PANEL (muncul jika targets.mind tidak ada) -->
+<div id="sim-panel" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:200; background:rgba(0,0,0,0.9); padding:12px 10px 20px; border-radius:16px 16px 0 0; max-height:55vh; overflow-y:auto;">
+  <p style="color:#FFD700; font-size:0.72rem; text-align:center; margin-bottom:10px; font-weight:700; letter-spacing:0.5px;">📱 MODE SIMULASI — Tekan nominal untuk demo</p>
+  <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:7px; margin-bottom:10px;">
+    <button class="sim-btn" onclick="simulasi(1)">Rp1.000</button>
+    <button class="sim-btn" onclick="simulasi(3)">Rp2.000</button>
+    <button class="sim-btn" onclick="simulasi(5)">Rp5.000</button>
+    <button class="sim-btn" onclick="simulasi(7)">Rp10.000</button>
+    <button class="sim-btn" onclick="simulasi(9)">Rp20.000</button>
+    <button class="sim-btn" onclick="simulasi(11)">Rp50.000</button>
+    <button class="sim-btn" onclick="simulasi(12)" style="background:#8B0000">Rp75.000</button>
+    <button class="sim-btn" onclick="simulasi(14)" style="background:#B8860B">Rp100.000</button>
+    <button class="sim-btn kartu-btn" onclick="simulasi(15)">💳 Kartu</button>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn-action warn" onclick="simulasiLost()" style="font-size:0.72rem">✕ Tutup Scan</button>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/wallet.js"></script>
+<script src="assets/js/app.js"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const mode = getMode();
+    document.getElementById('mode-label').textContent =
+      ['', 'Pendeteksi Uang & Kartu', 'Hitung Tunai & Top-Up', 'Kasir & Scan Kartu'][mode] || '';
     if (mode === 2) document.getElementById('ctrl-mode2').style.display = 'block';
     if (mode === 3) document.getElementById('ctrl-mode3').style.display = 'block';
-    const scene = document.getElementById('ar-scene');
-    if (scene) {
-      scene.addEventListener('targetFound', () => {
-        document.getElementById('scan-guide').style.display = 'none';
-      });
-      scene.addEventListener('targetLost', () => {
-        setTimeout(() => {
-          if (activeTargetIndex === -1) {
-            document.getElementById('scan-guide').style.display = 'flex';
-          }
-        }, 500);
-      });
-    }
+    // Start init
+    inisialisasiAR();
   });
 </script>
 </body>
