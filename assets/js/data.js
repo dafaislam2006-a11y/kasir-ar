@@ -1,239 +1,26 @@
-/*
- * KASIR — Data 7 Denominasi Uang Kertas (Rp 1.000 s.d. Rp 100.000),
- * Simbol Bahasa Isyarat Visual, dan Fungsi Multimodal Inklusif.
- *
- * PENTING: Urutan array DENOMS = urutan targetIndex di targets.mind:
- *   0 = Rp 1.000, 1 = Rp 2.000, 2 = Rp 5.000, 3 = Rp 10.000,
- *   4 = Rp 20.000, 5 = Rp 50.000, 6 = Rp 100.000
- */
-const DENOMS = [
-  {
-    nominal: 1000, label: "Rp 1.000", words: "Seribu Rupiah",
-    type: "Kertas", color: "#b4820f", light: "#fef5d9", emoji: "💵",
-    sign: { gesture: "☝️", desc: "Isyarat 1 Jari · Seribu" },
-    equal: { count: 0, unit: null, text: "Pecahan kertas terkecil" },
-    buy: { emoji: "🍬", text: "Permen / Kerupuk (Rp 1.000)", context: "Jajanan ringan di kantin" },
-  },
-  {
-    nominal: 2000, label: "Rp 2.000", words: "Dua Ribu Rupiah",
-    type: "Kertas", color: "#566573", light: "#ebedef", emoji: "💵",
-    sign: { gesture: "✌️", desc: "Isyarat 2 Jari · Dua Ribu" },
-    equal: { count: 2, unit: 1000, text: "2 lembar Rp 1.000" },
-    buy: { emoji: "🧃", text: "Es Teh / Air Mineral (Rp 2.000)", context: "Minuman di kantin" },
-  },
-  {
-    nominal: 5000, label: "Rp 5.000", words: "Lima Ribu Rupiah",
-    type: "Kertas", color: "#a0522d", light: "#f9e7dc", emoji: "💵",
-    sign: { gesture: "🖐️", desc: "Isyarat 5 Jari · Lima Ribu" },
-    equal: { count: 5, unit: 1000, text: "5 lembar Rp 1.000" },
-    buy: { emoji: "🍞", text: "Roti / Gorengan 5 biji (Rp 5.000)", context: "Sarapan di kantin" },
-  },
-  {
-    nominal: 10000, label: "Rp 10.000", words: "Sepuluh Ribu Rupiah",
-    type: "Kertas", color: "#7d3c98", light: "#f2e6f7", emoji: "💵",
-    sign: { gesture: "🙌", desc: "Isyarat 10 Jari · Sepuluh Ribu" },
-    equal: { count: 2, unit: 5000, text: "2 lembar Rp 5.000" },
-    buy: { emoji: "🍱", text: "Nasi Soto / Nasi Goreng (Rp 10.000)", context: "Makan siang di kantin" },
-  },
-  {
-    nominal: 20000, label: "Rp 20.000", words: "Dua Puluh Ribu Rupiah",
-    type: "Kertas", color: "#1e8449", light: "#d9f7e6", emoji: "💵",
-    sign: { gesture: "✌️🔟", desc: "Isyarat 2 & 0 · Dua Puluh Ribu" },
-    equal: { count: 2, unit: 10000, text: "2 lembar Rp 10.000" },
-    buy: { emoji: "📓", text: "Buku Tulis & Alat Tulis (Rp 20.000)", context: "Belanja di toko" },
-  },
-  {
-    nominal: 50000, label: "Rp 50.000", words: "Lima Puluh Ribu Rupiah",
-    type: "Kertas", color: "#1a5276", light: "#d6eaf8", emoji: "💵",
-    sign: { gesture: "🖐️🔟", desc: "Isyarat 5 & 0 · Lima Puluh Ribu" },
-    equal: { count: 5, unit: 10000, text: "5 lembar Rp 10.000" },
-    buy: { emoji: "🎒", text: "Tas / Sepatu Sekolah (Rp 50.000)", context: "Kebutuhan sekolah" },
-  },
-  {
-    nominal: 100000, label: "Rp 100.000", words: "Seratus Ribu Rupiah",
-    type: "Kertas", color: "#c0392b", light: "#fadbd8", emoji: "💵",
-    sign: { gesture: "☝️💯", desc: "Isyarat 1 & 00 · Seratus Ribu" },
-    equal: { count: 2, unit: 50000, text: "2 lembar Rp 50.000" },
-    buy: { emoji: "🛒", text: "Belanja Sembako Keluarga (Rp 100.000)", context: "Pecahan terbesar" },
-  },
+// RupiahPintar AR v9 — Currency & Card Data
+
+const CURRENCY_DATA = [
+  { index: 0, nominal: 1000, label: "Rp1.000", emisi: "2016", pahlawan: "Tjut Meutia", deskripsi: "Uang kertas Rp1.000 Emisi 2016, menampilkan pahlawan nasional Tjut Meutia dari Aceh.", warna: "#4A90D9", vibrate: [100], setara: ["10 keping Rp100", "2 keping Rp500"], keaslian: { dilihat: "Terdapat gambar saling isi (rectoverso) berbentuk ornamen di sudut kanan bawah.", diraba: "Angka '1000' dan gambar pahlawan terasa kasar saat diraba karena dicetak timbul.", diterawang: "Gambar tersembunyi (watermark) Tjut Meutia tampak jika diterawang ke cahaya." } },
+  { index: 1, nominal: 1000, label: "Rp1.000", emisi: "2022", pahlawan: "Tjut Meutia", deskripsi: "Uang kertas Rp1.000 Emisi 2022, desain lebih cerah dengan fitur keamanan diperbarui.", warna: "#4A90D9", vibrate: [100], setara: ["10 keping Rp100", "2 keping Rp500"], keaslian: { dilihat: "Terdapat gambar saling isi (rectoverso) dan benang pengaman berkilau.", diraba: "Angka dan gambar terasa timbul karena teknik cetak intaglio.", diterawang: "Watermark Tjut Meutia dan angka '1000' tampak jelas saat diterawang." } },
+  { index: 2, nominal: 2000, label: "Rp2.000", emisi: "2016", pahlawan: "Mohammad Hoesni Thamrin", deskripsi: "Uang kertas Rp2.000 Emisi 2016, menampilkan pahlawan M.H. Thamrin dari Jakarta.", warna: "#7B68EE", vibrate: [100, 100, 100], setara: ["2 lembar Rp1.000", "4 keping Rp500"], keaslian: { dilihat: "Benang pengaman tertanam bergeser dari abu ke hijau jika dilihat dari sudut berbeda.", diraba: "Angka '2000' dan gambar pahlawan terasa timbul saat diraba.", diterawang: "Watermark M.H. Thamrin dan lambang BI tampak saat diterawang." } },
+  { index: 3, nominal: 2000, label: "Rp2.000", emisi: "2022", pahlawan: "Mohammad Hoesni Thamrin", deskripsi: "Uang kertas Rp2.000 Emisi 2022, warna abu keunguan dengan keamanan ditingkatkan.", warna: "#7B68EE", vibrate: [100, 100, 100], setara: ["2 lembar Rp1.000", "4 keping Rp500"], keaslian: { dilihat: "Benang pengaman bergeser warna dan gambar saling isi di tepi kanan.", diraba: "Permukaan angka dan gambar terasa kasar/timbul.", diterawang: "Watermark pahlawan dan angka nominal tampak jelas." } },
+  { index: 4, nominal: 5000, label: "Rp5.000", emisi: "2016", pahlawan: "Idham Chalid", deskripsi: "Uang kertas Rp5.000 Emisi 2016, menampilkan K.H. Idham Chalid, ulama dan pahlawan nasional.", warna: "#2E8B57", vibrate: [200], setara: ["5 lembar Rp1.000", "2 lembar Rp2.000 + Rp1.000"], keaslian: { dilihat: "Tinta optis berubah warna dari hijau ke kuning pada angka '5000' di sudut kanan bawah.", diraba: "Gambar, angka, dan huruf Braille terasa timbul saat diraba.", diterawang: "Watermark Idham Chalid dan lambang BI tampak bila diterawang cahaya." } },
+  { index: 5, nominal: 5000, label: "Rp5.000", emisi: "2022", pahlawan: "Idham Chalid", deskripsi: "Uang kertas Rp5.000 Emisi 2022 dengan fitur keamanan terkini.", warna: "#2E8B57", vibrate: [200], setara: ["5 lembar Rp1.000", "2 lembar Rp2.000 + Rp1.000"], keaslian: { dilihat: "Benang pengaman dan tinta OVI berubah warna dari dua sudut pandang.", diraba: "Cetakan timbul pada angka nominal dan gambar pahlawan.", diterawang: "Watermark dan angka '5000' tampak saat diterawang." } },
+  { index: 6, nominal: 10000, label: "Rp10.000", emisi: "2016", pahlawan: "Frans Kaisiepo", deskripsi: "Uang kertas Rp10.000 Emisi 2016, menampilkan Frans Kaisiepo, pahlawan dari Papua.", warna: "#D2691E", vibrate: [200, 100, 200], setara: ["10 lembar Rp1.000", "2 lembar Rp5.000"], keaslian: { dilihat: "Tinta OVI berubah warna merah ke kuning pada angka '10000'. Ada gambar saling isi.", diraba: "Angka, gambar, dan kode tunanetra terasa kasar saat diraba.", diterawang: "Watermark Frans Kaisiepo dan lambang garuda tampak saat diterawang." } },
+  { index: 7, nominal: 10000, label: "Rp10.000", emisi: "2022", pahlawan: "Frans Kaisiepo", deskripsi: "Uang kertas Rp10.000 Emisi 2022, warna ungu kemerahan dengan keamanan diperbarui.", warna: "#D2691E", vibrate: [200, 100, 200], setara: ["10 lembar Rp1.000", "2 lembar Rp5.000"], keaslian: { dilihat: "Benang pengaman bergeser warna dan gambar saling isi di tepi.", diraba: "Cetakan timbul pada gambar dan angka nominal.", diterawang: "Watermark Frans Kaisiepo tampak jelas saat diterawang ke cahaya." } },
+  { index: 8, nominal: 20000, label: "Rp20.000", emisi: "2016", pahlawan: "G.S.S.J. Ratulangi", deskripsi: "Uang kertas Rp20.000 Emisi 2016, menampilkan Dr. G.S.S.J. Ratulangi dari Sulawesi.", warna: "#DAA520", vibrate: [300], setara: ["20 lembar Rp1.000", "4 lembar Rp5.000", "2 lembar Rp10.000"], keaslian: { dilihat: "Tinta OVI berubah warna pada angka '20000'. Benang pengaman berkilau.", diraba: "Gambar pahlawan dan angka terasa timbul jelas.", diterawang: "Watermark Dr. Ratulangi tampak saat diterawang cahaya." } },
+  { index: 9, nominal: 20000, label: "Rp20.000", emisi: "2022", pahlawan: "G.S.S.J. Ratulangi", deskripsi: "Uang kertas Rp20.000 Emisi 2022 dengan warna lebih cerah dan fitur keamanan baru.", warna: "#DAA520", vibrate: [300], setara: ["20 lembar Rp1.000", "4 lembar Rp5.000", "2 lembar Rp10.000"], keaslian: { dilihat: "Tinta OVI dan benang pengaman diperbarui dengan kilau lebih jelas.", diraba: "Cetakan intaglio timbul pada seluruh gambar utama.", diterawang: "Watermark dan angka '20000' tampak saat diterawang." } },
+  { index: 10, nominal: 50000, label: "Rp50.000", emisi: "2016", pahlawan: "I Gusti Ngurah Rai", deskripsi: "Uang kertas Rp50.000 Emisi 2016, menampilkan pahlawan I Gusti Ngurah Rai dari Bali.", warna: "#4169E1", vibrate: [300, 100, 300], setara: ["50 lembar Rp1.000", "10 lembar Rp5.000", "5 lembar Rp10.000"], keaslian: { dilihat: "Tinta OVI berubah dari merah muda ke kuning emas pada angka '50000'.", diraba: "Angka, gambar, dan kode tunanetra sangat terasa timbul.", diterawang: "Watermark I Gusti Ngurah Rai dan lambang garuda tampak jelas." } },
+  { index: 11, nominal: 50000, label: "Rp50.000", emisi: "2022", pahlawan: "I Gusti Ngurah Rai", deskripsi: "Uang kertas Rp50.000 Emisi 2022 dengan keamanan tingkat lanjut.", warna: "#4169E1", vibrate: [300, 100, 300], setara: ["50 lembar Rp1.000", "10 lembar Rp5.000", "5 lembar Rp10.000"], keaslian: { dilihat: "Benang pengaman Color Shift Thread dan tinta OVI berkilau jelas.", diraba: "Cetakan intaglio timbul pada semua elemen utama.", diterawang: "Watermark tampak jelas bila diterawang ke sumber cahaya." } },
+  { index: 12, nominal: 75000, label: "Rp75.000", emisi: "2020", pahlawan: "Soekarno & Mohammad Hatta", deskripsi: "Uang kertas Rp75.000 Emisi Khusus 2020, diterbitkan untuk memperingati 75 tahun Kemerdekaan RI.", warna: "#8B0000", vibrate: [100, 100, 100, 100, 100], setara: ["75 lembar Rp1.000", "15 lembar Rp5.000", "1 lembar Rp50.000 + Rp25.000"], keaslian: { dilihat: "Benang pengaman Color Shift Thread dan tinta OVI merah-hijau berubah warna.", diraba: "Gambar dwi tunggal dan angka '75000' terasa timbul.", diterawang: "Watermark Soekarno-Hatta tampak saat diterawang cahaya." } },
+  { index: 13, nominal: 100000, label: "Rp100.000", emisi: "2016", pahlawan: "Soekarno & Mohammad Hatta", deskripsi: "Uang kertas Rp100.000 Emisi 2016, pecahan terbesar, menampilkan Proklamator RI.", warna: "#B8860B", vibrate: [400], setara: ["100 lembar Rp1.000", "20 lembar Rp5.000", "10 lembar Rp10.000", "2 lembar Rp50.000"], keaslian: { dilihat: "Tinta OVI berubah dari merah ke kuning pada angka '100000'. Benang pengaman berkilau kuat.", diraba: "Gambar, angka, dan kode tunanetra sangat terasa timbul.", diterawang: "Watermark Soekarno-Hatta dan lambang garuda tampak jelas." } },
+  { index: 14, nominal: 100000, label: "Rp100.000", emisi: "2022", pahlawan: "Soekarno & Mohammad Hatta", deskripsi: "Uang kertas Rp100.000 Emisi 2022, desain diperbarui dengan fitur keamanan terkini.", warna: "#B8860B", vibrate: [400], setara: ["100 lembar Rp1.000", "20 lembar Rp5.000", "10 lembar Rp10.000", "2 lembar Rp50.000"], keaslian: { dilihat: "Benang pengaman Color Shift Thread tiga warna dan tinta OVI diperbarui.", diraba: "Cetakan intaglio sangat terasa pada semua elemen utama.", diterawang: "Watermark dan angka '100000' tampak sangat jelas saat diterawang." } }
 ];
 
-/* Daftar menu kantin & kebutuhan harian untuk Mode Simulasi Transaksi */
-const CANTEEN_ITEMS = [
-  { id: "permen", name: "Permen & Kerupuk", price: 1000, emoji: "🍬" },
-  { id: "esteh", name: "Es Teh Manis", price: 2000, emoji: "🧃" },
-  { id: "roti", name: "Roti Cokelat", price: 3000, emoji: "🥐" },
-  { id: "gorengan", name: "Paket Gorengan", price: 5000, emoji: "🥟" },
-  { id: "bakso", name: "Semangkuk Bakso", price: 8000, emoji: "🍜" },
-  { id: "nasi", name: "Nasi Soto Ayam", price: 10000, emoji: "🍱" },
-  { id: "buku", name: "Paket Buku & Pensil", price: 15000, emoji: "📚" },
-  { id: "makan2", name: "Makan Berdua + Minum", price: 25000, emoji: "🍽️" },
-];
-
-const KASIR = {
-  /* ---------- Pengaturan suara (disimpan di perangkat) ---------- */
-  isSoundOn() {
-    return localStorage.getItem("kasir-sound") !== "off";
-  },
-  setSound(on) {
-    localStorage.setItem("kasir-sound", on ? "on" : "off");
-    if (!on && "speechSynthesis" in window) speechSynthesis.cancel();
-  },
-
-  /* ---------- Teks ke suara (Web Speech API, bahasa Indonesia) ---------- */
-  _voice: null,
-  _pickVoice() {
-    if (!("speechSynthesis" in window)) return null;
-    const voices = speechSynthesis.getVoices();
-    this._voice =
-      voices.find((v) => v.lang === "id-ID") ||
-      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("id")) ||
-      null;
-    return this._voice;
-  },
-  speak(text, force = false) {
-    if (!("speechSynthesis" in window)) return;
-    if (!force && !this.isSoundOn()) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "id-ID";
-    u.rate = 0.85;
-    u.pitch = 1.08;
-    const v = this._voice || this._pickVoice();
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  },
-  sayDenom(d, force = false) {
-    this.speak(`Ini uang ${d.words}. Bisa untuk membeli ${d.buy.text.split("(")[0].trim()}.`, force);
-  },
-
-  /* ---------- Format Rupiah ---------- */
-  formatRp(num) {
-    return "Rp " + Number(num).toLocaleString("id-ID");
-  },
-
-  /* ---------- Hitung pecahan kembalian visual ---------- */
-  calcChangeNotes(changeAmount) {
-    const result = [];
-    let rem = changeAmount;
-    const sorted = [...DENOMS].sort((a, b) => b.nominal - a.nominal);
-    for (const d of sorted) {
-      while (rem >= d.nominal) {
-        result.push(d);
-        rem -= d.nominal;
-      }
-    }
-    return result;
-  },
-
-  /* ---------- Getaran ringan (Android) ---------- */
-  buzz(ms = 120) {
-    if (navigator.vibrate) navigator.vibrate(ms);
-  },
-
-  /* ---------- Gambar uang kertas bergaya (HTML) ---------- */
-  moneyHTML(d, size = "lg") {
-    return `
-      <div class="money note money-${size}" style="--c:${d.color};--l:${d.light}">
-        <span class="money-value">${d.label.replace("Rp ", "")}</span>
-        <span class="money-cur">RUPIAH</span>
-      </div>`;
-  },
-
-  /* ---------- Badge Bahasa Isyarat Visual ---------- */
-  signHTML(d) {
-    return `
-      <div class="sign-badge" style="--c:${d.color}">
-        <span class="sign-hand" aria-hidden="true">${d.sign.gesture}</span>
-        <span class="sign-label">${d.sign.desc}</span>
-      </div>`;
-  },
-
-  /* Ikon kecil berulang untuk "sama dengan ..." */
-  equalHTML(d) {
-    if (!d.equal.count) {
-      return `<div class="equal"><span class="equal-text">${d.equal.text}</span></div>`;
-    }
-    const unit = DENOMS.find((x) => x.nominal === d.equal.unit);
-    let icons = "";
-    for (let i = 0; i < d.equal.count; i++) icons += this.moneyHTML(unit, "xs");
-    return `
-      <div class="equal">
-        <span class="equal-sign">=</span>
-        <div class="equal-icons">${icons}</div>
-        <span class="equal-text">${d.equal.text}</span>
-      </div>`;
-  },
-
-  /* ---------- Tekstur kanvas untuk overlay AR (rasio kartu 5:7) ---------- */
-  cardTexture(d) {
-    const W = 600, H = 840;
-    const cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const g = cv.getContext("2d");
-
-    const rr = (x, y, w, h, r) => {
-      g.beginPath();
-      g.moveTo(x + r, y);
-      g.arcTo(x + w, y, x + w, y + h, r);
-      g.arcTo(x + w, y + h, x, y + h, r);
-      g.arcTo(x, y + h, x, y, r);
-      g.arcTo(x, y, x + w, y, r);
-      g.closePath();
-    };
-
-    // Kartu dasar
-    rr(10, 10, W - 20, H - 20, 48);
-    g.fillStyle = "#ffffff"; g.fill();
-    g.lineWidth = 18; g.strokeStyle = d.color; g.stroke();
-
-    // Header
-    rr(45, 40, W - 90, 92, 28);
-    g.fillStyle = "#1a5276"; g.fill();
-    g.fillStyle = "#f4d03f";
-    g.font = "900 58px Nunito, system-ui, sans-serif";
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText("KASIR · UANG KERTAS", W / 2, 88);
-
-    // Ilustrasi lembaran uang berwarna
-    const cy = 265;
-    rr(W / 2 - 225, cy - 100, 450, 200, 24);
-    g.fillStyle = d.color; g.fill();
-    rr(W / 2 - 205, cy - 82, 410, 164, 16);
-    g.fillStyle = d.light; g.fill();
-    g.fillStyle = d.color;
-    g.font = `900 ${d.nominal >= 100000 ? 68 : 80}px Nunito, system-ui, sans-serif`;
-    g.fillText(d.label.replace("Rp ", ""), W / 2, cy);
-
-    // Nominal besar
-    g.fillStyle = "#1a5276";
-    g.font = `900 ${d.label.length > 9 ? 90 : 108}px Nunito, system-ui, sans-serif`;
-    g.fillText(d.label, W / 2, 455);
-
-    // Nama uang dalam pill emas
-    rr(36, 525, W - 72, 88, 44);
-    g.fillStyle = "#f4d03f"; g.fill();
-    g.fillStyle = "#1a5276";
-    g.font = `800 ${d.words.length > 18 ? 38 : 46}px Nunito, system-ui, sans-serif`;
-    g.fillText(d.words, W / 2, 571);
-
-    // Padanan barang kantin/harian (konkret)
-    rr(36, 635, W - 72, 86, 24);
-    g.fillStyle = d.light; g.fill();
-    g.fillStyle = "#17202a";
-    g.font = "800 32px Nunito, system-ui, sans-serif";
-    const buyShort = d.buy.emoji + " " + d.buy.text.split("(")[0].trim();
-    g.fillText(buyShort, W / 2, 680);
-
-    // Panduan Isyarat Visual (untuk Tunarungu)
-    g.fillStyle = d.color;
-    g.font = "800 34px Nunito, system-ui, sans-serif";
-    g.fillText(`${d.sign.gesture} ${d.sign.desc}`, W / 2, 772);
-
-    return cv.toDataURL("image/png");
-  },
+const CARD_DATA = {
+  index: 15, nama: "Ahmad Hidayat", id: "RP-DIS-0024", jenis: "Kartu Transaksi Inklusif",
+  saldoAwal: 150000, batasTransaksiHarian: 50000, warna: "#1A237E",
+  vibrate: [200, 100, 200, 100, 200],
+  deskripsi: "Kartu Cashless Disabilitas untuk kemudahan transaksi tanpa PIN di lingkungan inklusif."
 };
-
-if ("speechSynthesis" in window) {
-  speechSynthesis.onvoiceschanged = () => KASIR._pickVoice();
-}

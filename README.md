@@ -1,31 +1,91 @@
-# RupiahPintar AR — Deteksi Tunai & Scan Kartu Cashless Disabilitas (PKM-KI v9)
+# RupiahPintar AR v9
 
-Website WebAR terpadu berbasis **MindAR.js + A-Frame** dengan sistem **aktivasi kamera aman (`autoStart: false`)** sehingga kamera dan suara otomatis 100% lolos kebijakan izin peramban seluler (Chrome Android & Safari iOS) tepat saat pengguna menekan tombol menu.
+Asisten transaksi berbasis WebAR untuk siswa berkebutuhan khusus di SLB.  
+Proyek KASIR — PKM-KI · SLB ABCD Tunas Kasih Donoharjo, Kabupaten Sleman.
 
-## Fitur Utama dalam Satu Website
-1. **Pendeteksi Uang & Kartu Cashless:**
-   - Memindai uang kertas Rupiah (Emisi 2016, Emisi 2020 HUT RI ke-75, dan Emisi 2022) beserta suara otomatis, pola getaran fisik, dan panduan ciri keaslian **3D**.
-   - Memindai **Kartu Cashless Disabilitas (Index 15)** langsung lewat kamera AR untuk mengecek nama pemilik dan sisa saldo melalui suara otomatis.
-2. **Hitung Tunai & Top-Up Kartu Cashless:** Menghitung beberapa lembar uang tunai lalu memindahkan nilainya menjadi saldo Kartu Cashless.
-3. **Kasir Tunai & Scan Kartu Tanpa PIN:** Di menu Kasir, arahkan **Kartu Cashless** ke kamera (atau gunakan tombol `🪪 Uji Scan Kartu`) lalu konfirmasi pembayaran tanpa PIN dengan perlindungan batas harian dan konfirmasi suara sisa saldo.
+---
 
-## Urutan Unggah 16 Gambar ke *MindAR Image Compiler*
-Buka `https://hiukim.github.io/mind-ar-js-doc/tools/compile` dan unggah ke-16 gambar target dengan urutan indeks berikut:
-- **Index 0:** `Rp1.000` (Emisi 2016)
-- **Index 1:** `Rp1.000` (Emisi 2022)
-- **Index 2:** `Rp2.000` (Emisi 2016)
-- **Index 3:** `Rp2.000` (Emisi 2022)
-- **Index 4:** `Rp5.000` (Emisi 2016)
-- **Index 5:** `Rp5.000` (Emisi 2022)
-- **Index 6:** `Rp10.000` (Emisi 2016)
-- **Index 7:** `Rp10.000` (Emisi 2022)
-- **Index 8:** `Rp20.000` (Emisi 2016)
-- **Index 9:** `Rp20.000` (Emisi 2022)
-- **Index 10:** `Rp50.000` (Emisi 2016)
-- **Index 11:** `Rp50.000` (Emisi 2022)
-- **Index 12:** `Rp75.000` (Edisi HUT RI ke-75 / Emisi 2020)
-- **Index 13:** `Rp100.000` (Emisi 2016)
-- **Index 14:** `Rp100.000` (Emisi 2022)
-- **Index 15:** **Gambar Tampak Depan Kartu Cashless Disabilitas** (`Rupiah Pintar AR`)
+## Fitur
 
-Simpan hasil kompilasi sebagai `assets/targets/targets.mind`.
+| Fitur | Deskripsi |
+|---|---|
+| Pendeteksi Uang & Kartu | Scan uang -> nama nominal, tahun emisi, pahlawan, ciri keaslian, konversi setara |
+| Hitung Tunai & Top-Up | Scan beberapa lembar, jumlahkan, lalu top-up ke kartu cashless |
+| Kasir & Scan Kartu | Hitung kembalian tunai atau bayar langsung pakai kartu tanpa PIN |
+
+## Aksesibilitas
+- Text-to-Speech Bahasa Indonesia (id-ID)
+- Pola getaran unik per nominal
+- Dompet digital tersimpan di browser (localStorage)
+- Batas transaksi harian kartu: Rp50.000
+
+## Struktur File
+
+```
+rupiahpintar_v9/
++-- index.html
++-- ar.html
++-- assets/
+|   +-- css/style.css
+|   +-- js/
+|   |   +-- data.js
+|   |   +-- wallet.js
+|   |   +-- app.js
+|   +-- targets/
+|       +-- targets.mind  <-- WAJIB DIISI SENDIRI
++-- README.md
+```
+
+## LANGKAH WAJIB: Menyiapkan targets.mind
+
+File targets.mind adalah kamus gambar untuk MindAR mengenali uang.
+File ini TIDAK disertakan karena harus dibuat dari foto uang asli.
+
+### Cara membuat targets.mind:
+
+1. Siapkan 16 gambar (JPG/PNG, min 300x200px, background terang):
+   - Rp1.000 Emisi 2016, Rp1.000 Emisi 2022  (index 0, 1)
+   - Rp2.000 Emisi 2016, Rp2.000 Emisi 2022  (index 2, 3)
+   - Rp5.000 Emisi 2016, Rp5.000 Emisi 2022  (index 4, 5)
+   - Rp10.000 Emisi 2016, Rp10.000 Emisi 2022 (index 6, 7)
+   - Rp20.000 Emisi 2016, Rp20.000 Emisi 2022 (index 8, 9)
+   - Rp50.000 Emisi 2016, Rp50.000 Emisi 2022 (index 10, 11)
+   - Rp75.000 Emisi 2020                       (index 12)
+   - Rp100.000 Emisi 2016, Rp100.000 Emisi 2022 (index 13, 14)
+   - Foto desain Kartu Cashless                (index 15)
+
+2. Buka MindAR Image Targets Compiler:
+   https://hiukim.github.io/mind-ar-js-doc/tools/compile
+
+3. Upload 16 gambar dalam urutan yang tepat (sesuai indeks 0-15)
+
+4. Klik Compile, tunggu selesai
+
+5. Download targets.mind dan letakkan di:
+   assets/targets/targets.mind
+
+## Cara Menjalankan
+
+### Di Laptop:
+```bash
+cd rupiahpintar_v9
+python3 -m http.server 8000
+# Buka http://localhost:8000
+```
+
+### Di HP (butuh HTTPS):
+1. Upload ke GitHub sebagai repository
+2. Aktifkan GitHub Pages: Settings > Pages > Branch: main > Save
+3. Akses via https://<username>.github.io/<repo-name>/
+
+## Teknologi
+- MindAR.js v1.2.5
+- A-Frame v1.4.2
+- Web Speech API (TTS Bahasa Indonesia)
+- Vibration API
+- localStorage
+
+## Tim
+Proyek PKM-KI - KASIR
+SLB ABCD Tunas Kasih Donoharjo, Kabupaten Sleman
+Dosen Pendamping: Ratih Dianingtyas Kurnia, Ph.D.

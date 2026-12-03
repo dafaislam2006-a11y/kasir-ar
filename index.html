@@ -1,293 +1,93 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>RupiahPintar AR — Deteksi Tunai & Scan Kartu Cashless Disabilitas</title>
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#1A237E">
+  <title>RupiahPintar AR v9</title>
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+<main class="landing">
 
-  <!-- HALAMAN UTAMA (100% FOKUS DISABILITAS & INKLUSIF) -->
-  <div id="menu-screen" class="overlay-screen">
-    <div class="card-box">
-      <div class="pkm-pill">PKM-KI • Asisten Transaksi Disabilitas</div>
-      <h1>RupiahPintar AR</h1>
-      <p class="subtitle">Asisten visual, suara & getar untuk mengenali uang Rupiah (Emisi 2016, 2020 & 2022), menghitung saldo tunai, serta <b>Scan Kartu Cashless Tanpa PIN</b>.</p>
-
-      <!-- Kartu Saldo Cashless Ringkas di Beranda -->
-      <div class="home-wallet-card">
-        <div>
-          <span class="hw-label">💳 Saldo Kartu Cashless Disabilitas</span>
-          <div class="hw-amount" id="home-wallet-balance">Rp50.000</div>
-        </div>
-        <button class="hw-btn-speak" onclick="speakWalletBalance()">🔊 Cek Saldo</button>
-      </div>
-
-      <!-- 3 Fitur Utama dalam Satu Website -->
-      <div class="feature-list">
-        <button class="feat-card feat-detect" onclick="openFeature('DETEKSI')">
-          <div class="feat-icon">🔍</div>
-          <div class="feat-text">
-            <strong>1. Pendeteksi Uang & Kartu</strong>
-            <small>Scan uang tunai (Emisi 2016–2022) atau scan Kartu Cashless untuk cek saldo</small>
-          </div>
-        </button>
-
-        <button class="feat-card feat-saldo" onclick="openFeature('SALDO')">
-          <div class="feat-icon">🧮</div>
-          <div class="feat-text">
-            <strong>2. Hitung Tunai & Top-Up Kartu</strong>
-            <small>Jumlahkan uang tunai & pindahkan nilainya ke saldo Kartu Cashless</small>
-          </div>
-        </button>
-
-        <button class="feat-card feat-kasir" onclick="openFeature('KASIR')">
-          <div class="feat-icon">💳</div>
-          <div class="feat-text">
-            <strong>3. Kasir Tunai & Scan Kartu Tanpa PIN</strong>
-            <small>Bayar belanja pakai uang tunai atau arahkan Kartu Cashless ke kamera</small>
-          </div>
-        </button>
-      </div>
-
-      <!-- Sakelar Aksesibilitas Suara & Getar -->
-      <div class="a11y-bar">
-        <label class="a11y-toggle">
-          <input type="checkbox" id="chk-auto-voice" checked onchange="toggleAutoVoice()" />
-          <span>🔊 Suara & Pola Getar Otomatis (Tunanetra / Low Vision)</span>
-        </label>
-      </div>
-    </div>
+  <div class="landing-logo">
+    <span class="logo-icon">💴</span>
+    <h1>RupiahPintar</h1>
+    <p>AUGMENTED REALITY · v9</p>
   </div>
 
-  <!-- NOTIFIKASI STATUS KAMERA / TARGETS.MIND -->
-  <div id="missing-target-banner" class="missing-banner hidden">
-    ⚠️ File <code>assets/targets/targets.mind</code> belum terpasang atau izin kamera ditolak. Gunakan tombol uji virtual di bawah untuk simulasi.
+  <!-- Saldo Kartu -->
+  <div class="saldo-card">
+    <span class="saldo-label">Saldo Kartu Cashless</span>
+    <div class="saldo-nilai" id="saldo-display">Memuat...</div>
+    <div class="saldo-id" id="kartu-id">Ahmad Hidayat · RP-DIS-0024</div>
   </div>
 
-  <!-- HUD OVERLAY SAAT KAMERA AKTIF -->
-  <div id="hud" class="hidden">
-    <!-- Bar Navigasi Atas -->
-    <div class="hud-top">
-      <button class="btn-pill btn-home" onclick="backToMenu()">🏠 Menu</button>
-      <div class="feature-badge" id="active-feature-title">🔍 Pendeteksi Uang & Kartu</div>
-      <button class="btn-pill btn-voice-toggle" id="btn-hud-voice" onclick="toggleAutoVoiceFromHud()">🔊 Auto</button>
-    </div>
+  <!-- Menu Utama -->
+  <nav class="menu-grid" role="navigation" aria-label="Menu Utama">
 
-    <!-- PANEL FITUR 2: PENJUMLAHAN SALDO TUNAI & TOP-UP KE KARTU CASHLESS -->
-    <div id="panel-saldo" class="top-drawer hidden">
-      <div class="saldo-header">
-        <div>
-          <span class="saldo-label">Total Uang Tunai Terhitung:</span>
-          <div class="saldo-big" id="saldo-total-display">Rp0</div>
-        </div>
-        <div class="saldo-actions">
-          <button class="btn-topup-card" onclick="topUpCashlessFromTunai()">💳 Top-Up ke Kartu</button>
-          <button class="btn-reset-saldo" onclick="resetSaldo()">🗑️ Reset</button>
-        </div>
-      </div>
-      <div class="saldo-subinfo">
-        <span>Saldo Kartu Cashless: <strong id="saldo-card-mini">Rp50.000</strong></span>
-        <span>•</span>
-        <span>Kamera: <strong id="camera-live-sum">Rp0</strong></span>
-      </div>
-      <div id="saldo-history" class="saldo-history">
-        <small>Arahkan uang ke kamera, lalu tekan <b>"➕ Tambah Tunai"</b> atau <b>"💳 Top-Up ke Kartu"</b>.</small>
-      </div>
-    </div>
+    <button class="menu-btn" onclick="bukaModeAR(1)" aria-label="Pendeteksi Uang dan Kartu">
+      <span class="menu-icon">🔍</span>
+      <span>
+        <span class="menu-title">Pendeteksi Uang &amp; Kartu</span>
+        <span class="menu-desc">Scan uang atau kartu → nama, nilai, ciri keaslian</span>
+      </span>
+    </button>
 
-    <!-- PANEL FITUR 3: KASIR TUNAI & SCAN KARTU CASHLESS TANPA PIN -->
-    <div id="panel-kasir" class="top-drawer hidden">
-      <div class="kasir-row">
-        <select id="item-select" onchange="onSelectPresetItem()"></select>
-      </div>
-      <div class="kasir-custom-row">
-        <label for="custom-price-input">Tagihan (Rp):</label>
-        <input type="number" id="custom-price-input" value="15000" min="0" step="500" oninput="updateKasirCalculation()" />
-      </div>
+    <button class="menu-btn" onclick="bukaModeAR(2)" aria-label="Hitung Tunai dan Top Up Kartu">
+      <span class="menu-icon">➕</span>
+      <span>
+        <span class="menu-title">Hitung Tunai &amp; Top-Up Kartu</span>
+        <span class="menu-desc">Scan beberapa lembar → jumlahkan → isi saldo kartu</span>
+      </span>
+    </button>
 
-      <!-- Informasi Perbandingan Tunai vs Saldo Kartu -->
-      <div class="kasir-summary">
-        <div>Tagihan: <strong id="item-price">Rp15.000</strong></div>
-        <div>Tunai Scan: <strong id="kasir-paid">Rp0</strong></div>
-        <div id="kasir-status" class="status-kurang">Kurang Rp15.000</div>
-      </div>
+    <button class="menu-btn" onclick="bukaModeAR(3)" aria-label="Kasir Tunai dan Scan Kartu">
+      <span class="menu-icon">🛒</span>
+      <span>
+        <span class="menu-title">Kasir Tunai &amp; Scan Kartu</span>
+        <span class="menu-desc">Hitung kembalian atau bayar langsung tanpa PIN</span>
+      </span>
+    </button>
 
-      <!-- Tombol & Status Pembayaran Kartu Cashless Tanpa PIN -->
-      <div class="cashless-pay-box" id="cashless-box">
-        <div class="cashless-info">
-          <span>💳 Kartu Cashless (Limit Harian: <strong id="daily-limit-left">Rp50.000</strong>)</span>
-          <div>Saldo Kartu: <strong id="kasir-card-balance">Rp50.000</strong></div>
-        </div>
-        <div class="cashless-btn-row">
-          <button class="btn-pay-cashless" onclick="payWithCashlessCard()">
-            📲 Bayar Pakai Kartu (Tanpa PIN)
-          </button>
-          <button class="btn-sim-card" onclick="simulateCardScan()" title="Simulasi jika belum mencetak kartu">
-            🪪 Uji Scan Kartu
-          </button>
-        </div>
-      </div>
+  </nav>
 
-      <div class="sim-chips">
-        <span>+ Uji Tunai Virtual:</span>
-        <button onclick="addVirtualMoney(1000)">1rb</button>
-        <button onclick="addVirtualMoney(2000)">2rb</button>
-        <button onclick="addVirtualMoney(5000)">5rb</button>
-        <button onclick="addVirtualMoney(10000)">10rb</button>
-        <button onclick="addVirtualMoney(20000)">20rb</button>
-        <button onclick="addVirtualMoney(50000)">50rb</button>
-        <button onclick="addVirtualMoney(75000)" class="chip-special">75rb</button>
-        <button onclick="addVirtualMoney(100000)">100rb</button>
-        <button onclick="resetSaldo()" class="chip-reset">Reset</button>
-      </div>
-    </div>
+  <footer class="landing-footer">
+    <p>KASIR · PKM-KI · SLB ABCD Tunas Kasih Donoharjo</p>
+    <p style="margin-top:4px">Scan uang → AR aktif otomatis</p>
+  </footer>
 
-    <!-- KOTAK PANDUAN SCAN TENGAH -->
-    <div id="scan-guide" class="scan-guide">
-      <div class="guide-frame"></div>
-      <p id="guide-instruction">Arahkan kamera ke Uang Rupiah atau Kartu Cashless<br><small>Mendukung Uang Emisi 2016–2022 & Kartu Transaksi Disabilitas</small></p>
-    </div>
+</main>
 
-    <!-- PANEL INFORMASI BAWAH (UNTUK UANG MAUPUN KARTU CASHLESS) -->
-    <div id="info-panel" class="info-panel hidden">
-      <div class="info-header">
-        <div>
-          <span id="card-tag" class="tag-nominal">Rp5.000</span>
-          <span id="emission-tag" class="tag-emission">Emisi 2022</span>
-          <h2 id="hero-name">Dr. K.H. Idham Chalid</h2>
-        </div>
-        <div class="header-btns">
-          <button id="btn-add-saldo" class="btn-add-saldo hidden" onclick="recordCurrentToSaldo()">➕ Tambah Tunai</button>
-          <button id="btn-pay-from-card-panel" class="btn-pay-panel hidden" onclick="payWithCashlessCard()">✅ Konfirmasi Bayar</button>
-          <button id="btn-audio" class="btn-icon" onclick="playCurrentAudio(false)">🔊 Bacakan</button>
-        </div>
-      </div>
+<script src="assets/js/data.js"><\/script>
+<script src="assets/js/wallet.js"><\/script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const saldo = Wallet.getSaldo();
+    document.getElementById('saldo-display').textContent = Wallet.formatRupiah(saldo);
+  });
 
-      <p id="edu-desc" class="edu-desc">Informasi pecahan uang Rupiah.</p>
+  async function bukaModeAR(mode) {
+    try {
+      const res = await fetch('assets/targets/targets.mind', { method: 'HEAD' });
+      if (!res.ok) throw new Error();
+      window.location.href = `ar.html?mode=${mode}`;
+    } catch {
+      showTargetError();
+      return;
+    }
+  }
 
-      <div class="action-row" id="money-action-row">
-        <button class="btn-action" onclick="toggleVisualMode('info')">🪙 Profil & Tahun</button>
-        <button class="btn-action" onclick="toggleVisualMode('auth')">🛡️ Cek Keaslian (3D)</button>
-        <button class="btn-action" onclick="toggleVisualMode('exchange')">🔄 Pecahan Setara</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SCENE WEBAR (MINDAR) DENGAN autoStart: false AGAR KAMERA AKTIF TEPAT SAAT TOMBOL DIKLIK -->
-  <a-scene
-    id="ar-scene"
-    mindar-image="imageTargetSrc: ./assets/targets/targets.mind; autoStart: false; maxTrack: 3; filterMinCF: 0.0001; filterBeta: 0.001; uiScanning: no;"
-    color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
-    vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: false">
-
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <!-- INDEX 0 & 1: Rp1.000 -->
-    <a-entity id="target-0" mindar-image-target="targetIndex: 0">
-      <a-cylinder color="#FFD700" radius="0.22" height="0.04" position="0 0.25 0.1" rotation="90 0 0" animation="property: rotation; to: 90 360 0; loop: true; dur: 3500; easing: linear"></a-cylinder>
-      <a-text value="Rp1.000 (Emisi 2016)
-Tjut Meutia" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-1" mindar-image-target="targetIndex: 1">
-      <a-cylinder color="#FFD700" radius="0.22" height="0.04" position="0 0.25 0.1" rotation="90 0 0" animation="property: rotation; to: 90 360 0; loop: true; dur: 3500; easing: linear"></a-cylinder>
-      <a-text value="Rp1.000 (Emisi 2022)
-Tjut Meutia" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 2 & 3: Rp2.000 -->
-    <a-entity id="target-2" mindar-image-target="targetIndex: 2">
-      <a-cylinder color="#C0C0C0" radius="0.24" height="0.04" position="0 0.25 0.1" rotation="90 0 0" animation="property: rotation; to: 90 360 0; loop: true; dur: 3500; easing: linear"></a-cylinder>
-      <a-text value="Rp2.000 (Emisi 2016)
-M. Hoesni Thamrin" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-3" mindar-image-target="targetIndex: 3">
-      <a-cylinder color="#C0C0C0" radius="0.24" height="0.04" position="0 0.25 0.1" rotation="90 0 0" animation="property: rotation; to: 90 360 0; loop: true; dur: 3500; easing: linear"></a-cylinder>
-      <a-text value="Rp2.000 (Emisi 2022)
-M. Hoesni Thamrin" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 4 & 5: Rp5.000 -->
-    <a-entity id="target-4" mindar-image-target="targetIndex: 4">
-      <a-box color="#E67E22" width="0.4" height="0.22" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp5.000 (Emisi 2016)
-Dr. K.H. Idham Chalid" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-5" mindar-image-target="targetIndex: 5">
-      <a-box color="#E67E22" width="0.4" height="0.22" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp5.000 (Emisi 2022)
-Dr. K.H. Idham Chalid" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 6 & 7: Rp10.000 -->
-    <a-entity id="target-6" mindar-image-target="targetIndex: 6">
-      <a-box color="#8E44AD" width="0.42" height="0.23" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp10.000 (Emisi 2016)
-Frans Kaisiepo" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-7" mindar-image-target="targetIndex: 7">
-      <a-box color="#8E44AD" width="0.42" height="0.23" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp10.000 (Emisi 2022)
-Frans Kaisiepo" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 8 & 9: Rp20.000 -->
-    <a-entity id="target-8" mindar-image-target="targetIndex: 8">
-      <a-box color="#27AE60" width="0.44" height="0.24" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp20.000 (Emisi 2016)
-Dr. G.S.S.J. Ratulangi" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-9" mindar-image-target="targetIndex: 9">
-      <a-box color="#27AE60" width="0.44" height="0.24" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp20.000 (Emisi 2022)
-Dr. G.S.S.J. Ratulangi" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 10 & 11: Rp50.000 -->
-    <a-entity id="target-10" mindar-image-target="targetIndex: 10">
-      <a-box color="#2980B9" width="0.46" height="0.25" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp50.000 (Emisi 2016)
-Ir. H. Djuanda" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-11" mindar-image-target="targetIndex: 11">
-      <a-box color="#2980B9" width="0.46" height="0.25" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp50.000 (Emisi 2022)
-Ir. H. Djuanda" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 12: Rp75.000 -->
-    <a-entity id="target-12" mindar-image-target="targetIndex: 12">
-      <a-torus-knot color="#E74C3C" radius="0.18" radius-tubular="0.03" position="0 0.28 0.12" animation="property: rotation; to: 0 360 0; loop: true; dur: 4500; easing: linear"></a-torus-knot>
-      <a-text value="Rp75.000 (Edisi HUT RI ke-75)
-Soekarno & Moh. Hatta" align="center" color="#FFD700" width="2.3" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 13 & 14: Rp100.000 -->
-    <a-entity id="target-13" mindar-image-target="targetIndex: 13">
-      <a-box color="#C0392B" width="0.48" height="0.26" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp100.000 (Emisi 2016)
-Soekarno & Moh. Hatta" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-    <a-entity id="target-14" mindar-image-target="targetIndex: 14">
-      <a-box color="#C0392B" width="0.48" height="0.26" depth="0.04" position="0 0.25 0.1" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear"></a-box>
-      <a-text value="Rp100.000 (Emisi 2022)
-Soekarno & Moh. Hatta" align="center" color="#FFFFFF" width="2.2" position="0 -0.28 0.05"></a-text>
-    </a-entity>
-
-    <!-- INDEX 15: KARTU CASHLESS DISABILITAS (SCAN LANGSUNG DI KAMERA) -->
-    <a-entity id="target-15" mindar-image-target="targetIndex: 15">
-      <a-plane color="#0b2545" width="0.88" height="0.54" position="0 0 0.02" material="opacity: 0.72; transparent: true"></a-plane>
-      <a-ring color="#2ecc71" radius-inner="0.16" radius-outer="0.20" position="0 0.30 0.08" animation="property: rotation; to: 0 0 360; loop: true; dur: 3000; easing: linear"></a-ring>
-      <a-text value="KARTU CASHLESS DISABILITAS
-Ahmad Hidayat (ID: RP-DIS-0024)" align="center" color="#2ecc71" width="2.2" position="0 -0.32 0.06"></a-text>
-    </a-entity>
-  </a-scene>
-
-  <script src="app.js"></script>
+  function showTargetError() {
+    let banner = document.getElementById('target-err');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'target-err';
+      banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#C62828;color:white;padding:16px;font-size:0.82rem;font-weight:600;z-index:999;line-height:1.5;text-align:center;';
+      document.body.appendChild(banner);
+    }
+    banner.innerHTML = '⚠️ File <code>targets.mind</code> belum tersedia.<br>Compile dulu via MindAR Image Targets Compiler, lalu letakkan di <code>assets\/targets\/</code>.<br><a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile" target="_blank" style="color:#FFD700">Buka Compiler ↗<\/a> &nbsp;<button onclick="this.parentNode.remove()" style="margin-left:12px;background:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:600;color:#C62828">Tutup<\/button>';
+  }
+</script>
 </body>
 </html>
