@@ -1,0 +1,1 @@
+Salin file targets.mind hasil kompilasi Anda ke folder assets/ ini dengan nama persis: targets.mind
