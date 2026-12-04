@@ -113,11 +113,105 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 });
 
 // ==========================================
-// 1. MODUL WEBAR UANG TUNAI (MindAR v2 Fix)
+// 1. MODUL WEBAR UANG TUNAI (MindAR, v3)
 // ==========================================
+const TARGETS_URL = "./assets/targets.mind";
+const AR_TIMEOUT_MS = 20000;
+const EXPECTED_TARGETS = Object.keys(RUPIAH_TARGETS).length;
+
 let arStarted = false;
+let arTimeoutId = null;
 let lastDetectedIndex = -1;
 let lastDetectTime = 0;
+
+function setArLoading(show, text) {
+  const el = document.getElementById("ar-loading");
+  if (!el) return;
+  el.classList.toggle("hidden", !show);
+  if (text) document.getElementById("ar-loading-text").textContent = text;
+}
+
+function setArInfo(title, detail, isError) {
+  document.getElementById("ar-nominal").textContent = title;
+  document.getElementById("ar-detail").textContent = detail;
+  document.getElementById("ar-overlay-info").classList.toggle("error", !!isError);
+}
+
+function resetArButton() {
+  const btn = document.getElementById("btn-start-ar");
+  btn.textContent = "Coba Lagi Kamera AR";
+  btn.disabled = false;
+}
+
+// Hentikan AR, bersihkan scene, dan tampilkan pesan error yang jelas.
+function failAR(title, detail) {
+  if (arTimeoutId) { clearTimeout(arTimeoutId); arTimeoutId = null; }
+  setArLoading(false);
+  setArInfo(title, detail, true);
+  speak(title + ". " + detail);
+  stopAR();
+  resetArButton();
+}
+
+function stopAR() {
+  const container = document.getElementById("ar-scene-container");
+  const sceneEl = container.querySelector("a-scene");
+  try {
+    const sys = sceneEl && sceneEl.systems && sceneEl.systems["mindar-image-system"];
+    if (sys && typeof sys.stop === "function") sys.stop();
+  } catch (e) { console.warn("Gagal menghentikan MindAR:", e); }
+  // Matikan kamera yang mungkin masih menyala
+  container.querySelectorAll("video").forEach((v) => {
+    if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop());
+  });
+  container.innerHTML = "";
+  document.querySelectorAll(".mindar-ui-overlay").forEach((el) => el.remove());
+  arStarted = false;
+}
+
+// Cek dulu targets.mind: ada atau tidak, dan bukan halaman 404 HTML.
+async function checkTargetsFile() {
+  let res;
+  try {
+    res = await fetch(TARGETS_URL, { cache: "no-cache" });
+  } catch (e) {
+    return { ok: false, title: "targets.mind gagal dimuat", detail: "Periksa koneksi internet lalu coba lagi." };
+  }
+  if (!res.ok) {
+    return {
+      ok: false,
+      title: "targets.mind tidak ditemukan",
+      detail: `Server menjawab ${res.status}. Pastikan file bernama persis "targets.mind" (huruf kecil) ada di folder assets/ lalu muat ulang halaman.`
+    };
+  }
+  const type = (res.headers.get("content-type") || "").toLowerCase();
+  const buf = await res.arrayBuffer();
+  if (type.includes("text/html") || buf.byteLength < 1024) {
+    return {
+      ok: false,
+      title: "targets.mind tidak valid",
+      detail: "File yang terbaca bukan hasil compile MindAR. Compile ulang 15 foto uang di MindAR Image Compiler lalu unggah lagi ke assets/."
+    };
+  }
+  return { ok: true, size: buf.byteLength };
+}
+
+// MindAR menelan error di dalam promise (spinner berputar selamanya).
+// Tangkap error itu di sini selama AR sedang dimuat.
+window.addEventListener("unhandledrejection", (ev) => {
+  if (!arStarted || !arTimeoutId) return;
+  console.error("Error MindAR:", ev.reason);
+  failAR("Sistem AR gagal dimuat", "File targets.mind rusak atau dibuat dengan versi MindAR lain. Compile ulang dengan MindAR Image Compiler versi 1.2.5.");
+});
+
+const origConsoleError = console.error.bind(console);
+console.error = function (...args) {
+  origConsoleError(...args);
+  const msg = args.map(String).join(" ");
+  if (arStarted && arTimeoutId && msg.includes("Please recompile")) {
+    failAR("targets.mind versi lama", "File targets.mind dibuat dengan MindAR versi lain. Compile ulang dengan MindAR Image Compiler versi 1.2.5.");
+  }
+};
 
 document.getElementById("btn-repeat-tts").addEventListener("click", () => {
   speak(lastSpokenText);
@@ -126,25 +220,51 @@ document.getElementById("btn-repeat-tts").addEventListener("click", () => {
 document.getElementById("btn-start-ar").addEventListener("click", async () => {
   if (arStarted) return;
 
-  try {
-    const checkFile = await fetch("./assets/targets.mind", { method: "HEAD" });
-    if (!checkFile.ok) {
-      alert("File assets/targets.mind belum ditemukan! Silakan letakkan file targets.mind Anda di dalam folder assets/.");
-      return;
-    }
-  } catch (err) {
-    alert("Pastikan aplikasi dijalankan melalui Local Server (http://localhost) atau HTTPS agar kamera dan targets.mind bisa dimuat.");
+  const btn = document.getElementById("btn-start-ar");
+
+  if (typeof AFRAME === "undefined" || !window.MINDAR) {
+    setArInfo("Library AR tidak termuat", "File di folder vendor/ belum ikut terunggah. Unggah seluruh isi ZIP termasuk folder vendor/.", true);
     return;
   }
 
+  btn.disabled = true;
+  btn.textContent = "Memeriksa...";
+  setArInfo("Menyiapkan AR", "Memeriksa file targets.mind...", false);
+  setArLoading(true, "Memeriksa file targets.mind...");
+
+  // Langkah 1: cek targets.mind
+  const check = await checkTargetsFile();
+  if (!check.ok) {
+    setArLoading(false);
+    setArInfo(check.title, check.detail, true);
+    speak(check.title);
+    resetArButton();
+    return;
+  }
+
+  // Langkah 2: minta izin kamera
+  btn.textContent = "Meminta Izin Kamera...";
+  setArLoading(true, "Silakan izinkan akses kamera.");
+  try {
+    const camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    camStream.getTracks().forEach((t) => t.stop());
+  } catch (err) {
+    setArLoading(false);
+    setArInfo("Izin kamera ditolak", "Buka Pengaturan Browser, izinkan akses kamera untuk situs ini, lalu coba lagi.", true);
+    speak("Izin kamera ditolak. Silakan izinkan akses kamera di pengaturan browser.");
+    resetArButton();
+    return;
+  }
+
+  // Langkah 3: pasang scene A-Frame + MindAR (UI bawaan MindAR dimatikan)
   arStarted = true;
-  document.getElementById("btn-start-ar").textContent = "Kamera AR Aktif";
-  document.getElementById("btn-start-ar").disabled = true;
+  btn.textContent = "Memuat AR...";
+  setArLoading(true, "Memuat sistem AR, harap tunggu...");
+  setArInfo("Memuat AR", "Memuat sistem AR, harap tunggu...", false);
 
   const container = document.getElementById("ar-scene-container");
   let entitiesHTML = "";
-
-  for (let i = 0; i <= 14; i++) {
+  for (let i = 0; i < EXPECTED_TARGETS; i++) {
     const item = RUPIAH_TARGETS[i];
     entitiesHTML += `
       <a-entity mindar-image-target="targetIndex: ${i}" id="target-entity-${i}">
@@ -156,47 +276,72 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
 
   container.innerHTML = `
     <a-scene
-      mindar-image="imageTargetSrc: ./assets/targets.mind; autoStart: true; uiScanning: yes;"
+      mindar-image="imageTargetSrc: ${TARGETS_URL}; autoStart: true; uiLoading: no; uiScanning: no; uiError: no"
       color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights, alpha: true"
+      renderer="colorManagement: true; alpha: true"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
       embedded
-      style="width:100%; height:100%; position:relative;"
+      style="width:100%; height:100%;"
     >
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
       ${entitiesHTML}
     </a-scene>
   `;
 
-  // Pindahkan video feed dari MindAR masuk ke dalam #ar-wrapper agar tidak tertutup layer hitam
   const sceneEl = container.querySelector("a-scene");
-  sceneEl.addEventListener("arReady", () => {
-    const arVideo = document.querySelector("video:not(.preview-cam)");
-    const wrapper = document.getElementById("ar-wrapper");
-    if (arVideo && wrapper && arVideo.parentElement !== wrapper) {
-      wrapper.insertBefore(arVideo, wrapper.firstChild);
-    }
+
+  // Timeout: kalau AR tidak siap dalam 20 detik, hentikan spinner.
+  arTimeoutId = setTimeout(() => {
+    arTimeoutId = null;
+    failAR("AR terlalu lama dimuat", "Coba muat ulang halaman. Jika tetap gagal, compile ulang targets.mind dengan MindAR Image Compiler versi 1.2.5.");
+  }, AR_TIMEOUT_MS);
+
+  sceneEl.addEventListener("arError", (ev) => {
+    const code = ev.detail && ev.detail.error;
+    failAR("Kamera AR gagal", code === "VIDEO_FAIL"
+      ? "Kamera tidak bisa dibuka. Tutup aplikasi lain yang memakai kamera lalu coba lagi."
+      : "Terjadi kesalahan saat memuat AR. Coba muat ulang halaman.");
   });
 
-  setTimeout(() => {
-    for (let i = 0; i <= 14; i++) {
-      const entity = document.getElementById(`target-entity-${i}`);
-      if (entity) {
-        entity.addEventListener("targetFound", () => {
-          const now = Date.now();
-          if (lastDetectedIndex !== i || now - lastDetectTime > 4000) {
-            lastDetectedIndex = i;
-            lastDetectTime = now;
-            const info = RUPIAH_TARGETS[i];
-            document.getElementById("ar-nominal").textContent = `${info.nominal} (${info.emisi})`;
-            document.getElementById("ar-detail").textContent = `Pahlawan: ${info.pahlawan}`;
-            speak(`Ini adalah uang ${info.nominal}, ${info.emisi}, dengan gambar pahlawan ${info.pahlawan}.`);
-          }
-        });
-      }
+  sceneEl.addEventListener("arReady", () => {
+    if (arTimeoutId) { clearTimeout(arTimeoutId); arTimeoutId = null; }
+    setArLoading(false);
+    btn.textContent = "Kamera AR Aktif";
+
+    let count = null;
+    try {
+      const ctrl = sceneEl.systems["mindar-image-system"].controller;
+      count = ctrl && ctrl.markerDimensions ? ctrl.markerDimensions.length : null;
+    } catch (e) { /* abaikan */ }
+
+    if (count === 0) {
+      failAR("targets.mind kosong", "File tidak berisi gambar target. Compile ulang 15 foto uang dengan MindAR Image Compiler versi 1.2.5.");
+      return;
     }
-  }, 1000);
+    if (count !== null && count !== EXPECTED_TARGETS) {
+      setArInfo("Kamera aktif (cek targets.mind)",
+        `targets.mind berisi ${count} gambar, aplikasi butuh ${EXPECTED_TARGETS} dengan urutan sesuai config.js. Uang bisa salah/tidak terdeteksi.`, true);
+    } else {
+      setArInfo("Siap Memindai", "Kamera aktif. Arahkan ke uang kertas Rupiah, isi layar dengan uangnya.", false);
+    }
+    speak("Kamera aktif. Arahkan ke uang kertas Rupiah.");
+  });
+
+  for (let i = 0; i < EXPECTED_TARGETS; i++) {
+    const entity = document.getElementById(`target-entity-${i}`);
+    if (!entity) continue;
+    entity.addEventListener("targetFound", () => {
+      const now = Date.now();
+      if (lastDetectedIndex !== i || now - lastDetectTime > 4000) {
+        lastDetectedIndex = i;
+        lastDetectTime = now;
+        const info = RUPIAH_TARGETS[i];
+        setArInfo(`${info.nominal} (${info.emisi})`, `Pahlawan: ${info.pahlawan}`, false);
+        speak(`Ini adalah uang ${info.nominal}, ${info.emisi}, dengan gambar pahlawan ${info.pahlawan}.`);
+      }
+    });
+  }
 });
 
 // ==========================================
@@ -314,6 +459,10 @@ document.getElementById("btn-simulasi-qr").addEventListener("click", () => {
 });
 
 document.getElementById("btn-start-qr").addEventListener("click", () => {
+  if (typeof Html5Qrcode === "undefined") {
+    alert("Library scanner QR tidak termuat. Pastikan folder vendor/ ikut diunggah. Sementara bisa pakai tombol Simulasi QR.");
+    return;
+  }
   if (!html5QrCode) {
     html5QrCode = new Html5Qrcode("qr-reader");
   }
