@@ -25,7 +25,7 @@ function loadState() {
     try {
       appState = { ...appState, ...JSON.parse(saved) };
     } catch (e) {
-      console.error("Gagal memuat state:", e);
+      console.error("Gagal memuat data:", e);
     }
   }
   updateUI();
@@ -40,6 +40,21 @@ function formatRupiah(num) {
   return "Rp" + Number(num).toLocaleString("id-ID");
 }
 
+// Ubah angka nominal menjadi kata agar dibaca jelas oleh Text-to-Speech
+function terbilangNominal(num) {
+  const map = {
+    1000: "seribu rupiah",
+    2000: "dua ribu rupiah",
+    5000: "lima ribu rupiah",
+    10000: "sepuluh ribu rupiah",
+    20000: "dua puluh ribu rupiah",
+    50000: "lima puluh ribu rupiah",
+    75000: "tujuh puluh lima ribu rupiah",
+    100000: "seratus ribu rupiah"
+  };
+  return map[num] || (Number(num).toLocaleString("id-ID") + " rupiah");
+}
+
 // Text-to-Speech Bahasa Indonesia
 let lastSpokenText = "Selamat datang di aplikasi Rupiah Pintar.";
 function speak(text) {
@@ -48,7 +63,7 @@ function speak(text) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "id-ID";
-    utter.rate = 0.95;
+    utter.rate = 0.92;
     window.speechSynthesis.speak(utter);
   }
 }
@@ -62,7 +77,7 @@ function updateUI() {
     `Akun Anak: ${appState.studentName} | Saldo Saat Ini: ${formatRupiah(appState.balance)}`;
 
   if (appState.faceRegistered) {
-    document.getElementById("face-enroll-status").textContent = "Status: Wajah sudah terdaftar.";
+    document.getElementById("face-enroll-status").textContent = "Status: Foto wajah sudah terdaftar.";
   }
 
   renderHistory();
@@ -106,23 +121,27 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     document.getElementById(targetTab).classList.add("active");
 
     if (targetTab === "tab-ar") speak("Mode pindai uang tunai.");
-    if (targetTab === "tab-cashless") speak("Mode pembayaran cashless.");
+    if (targetTab === "tab-cashless") speak("Mode pembayaran nontunai.");
     if (targetTab === "tab-enroll") speak("Halaman pendaftaran wajah dan suara.");
     if (targetTab === "tab-parent") speak("Portal orang tua murid.");
   });
 });
 
 // ==========================================
-// 1. MODUL WEBAR UANG TUNAI (MindAR, v3)
+// 1. MODUL WEBAR UANG TUNAI (MindAR + Filter Stabilitas)
 // ==========================================
 const TARGETS_URL = "./assets/targets.mind";
 const AR_TIMEOUT_MS = 20000;
 const EXPECTED_TARGETS = Object.keys(RUPIAH_TARGETS).length;
+// Uang harus terdeteksi stabil selama 650 ms agar tidak salah baca saat kamera bergerak
+const CONFIRM_HOLD_MS = 650;
 
 let arStarted = false;
 let arTimeoutId = null;
-let lastDetectedIndex = -1;
-let lastDetectTime = 0;
+let lastConfirmedIndex = -1;
+let lastConfirmTime = 0;
+let candidateIndex = -1;
+let candidateTimer = null;
 
 function setArLoading(show, text) {
   const el = document.getElementById("ar-loading");
@@ -143,7 +162,6 @@ function resetArButton() {
   btn.disabled = false;
 }
 
-// Hentikan AR, bersihkan scene, dan tampilkan pesan error yang jelas.
 function failAR(title, detail) {
   if (arTimeoutId) { clearTimeout(arTimeoutId); arTimeoutId = null; }
   setArLoading(false);
@@ -154,13 +172,13 @@ function failAR(title, detail) {
 }
 
 function stopAR() {
+  if (candidateTimer) { clearTimeout(candidateTimer); candidateTimer = null; }
   const container = document.getElementById("ar-scene-container");
   const sceneEl = container.querySelector("a-scene");
   try {
     const sys = sceneEl && sceneEl.systems && sceneEl.systems["mindar-image-system"];
     if (sys && typeof sys.stop === "function") sys.stop();
   } catch (e) { console.warn("Gagal menghentikan MindAR:", e); }
-  // Matikan kamera yang mungkin masih menyala
   container.querySelectorAll("video").forEach((v) => {
     if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop());
   });
@@ -169,19 +187,18 @@ function stopAR() {
   arStarted = false;
 }
 
-// Cek dulu targets.mind: ada atau tidak, dan bukan halaman 404 HTML.
 async function checkTargetsFile() {
   let res;
   try {
     res = await fetch(TARGETS_URL, { cache: "no-cache" });
   } catch (e) {
-    return { ok: false, title: "targets.mind gagal dimuat", detail: "Periksa koneksi internet lalu coba lagi." };
+    return { ok: false, title: "Data Uang Gagal Dimuat", detail: "Periksa koneksi internet Anda, lalu coba lagi." };
   }
   if (!res.ok) {
     return {
       ok: false,
-      title: "targets.mind tidak ditemukan",
-      detail: `Server menjawab ${res.status}. Pastikan file bernama persis "targets.mind" (huruf kecil) ada di folder assets/ lalu muat ulang halaman.`
+      title: "File Data Uang Tidak Ditemukan",
+      detail: `Kode ${res.status}. Pastikan file "targets.mind" tersedia di dalam folder assets/.`
     };
   }
   const type = (res.headers.get("content-type") || "").toLowerCase();
@@ -189,19 +206,17 @@ async function checkTargetsFile() {
   if (type.includes("text/html") || buf.byteLength < 1024) {
     return {
       ok: false,
-      title: "targets.mind tidak valid",
-      detail: "File yang terbaca bukan hasil compile MindAR. Compile ulang 15 foto uang di MindAR Image Compiler lalu unggah lagi ke assets/."
+      title: "File Data Uang Tidak Valid",
+      detail: "File targets.mind rusak atau belum terunggah dengan benar ke folder assets/."
     };
   }
   return { ok: true, size: buf.byteLength };
 }
 
-// MindAR menelan error di dalam promise (spinner berputar selamanya).
-// Tangkap error itu di sini selama AR sedang dimuat.
 window.addEventListener("unhandledrejection", (ev) => {
   if (!arStarted || !arTimeoutId) return;
   console.error("Error MindAR:", ev.reason);
-  failAR("Sistem AR gagal dimuat", "File targets.mind rusak atau dibuat dengan versi MindAR lain. Compile ulang dengan MindAR Image Compiler versi 1.2.5.");
+  failAR("Sistem AR Gagal Dimuat", "File targets.mind tidak kompatibel. Silakan kompilasi ulang dengan MindAR versi 1.2.5.");
 });
 
 const origConsoleError = console.error.bind(console);
@@ -209,7 +224,7 @@ console.error = function (...args) {
   origConsoleError(...args);
   const msg = args.map(String).join(" ");
   if (arStarted && arTimeoutId && msg.includes("Please recompile")) {
-    failAR("targets.mind versi lama", "File targets.mind dibuat dengan MindAR versi lain. Compile ulang dengan MindAR Image Compiler versi 1.2.5.");
+    failAR("Versi Data Uang Lama", "Kompilasi ulang file targets.mind menggunakan MindAR Image Compiler versi 1.2.5.");
   }
 };
 
@@ -223,16 +238,15 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
   const btn = document.getElementById("btn-start-ar");
 
   if (typeof AFRAME === "undefined" || !window.MINDAR) {
-    setArInfo("Library AR tidak termuat", "File di folder vendor/ belum ikut terunggah. Unggah seluruh isi ZIP termasuk folder vendor/.", true);
+    setArInfo("Pustaka AR Belum Siap", "Periksa koneksi internet Anda agar pustaka A-Frame dan MindAR dapat dimuat.", true);
     return;
   }
 
   btn.disabled = true;
   btn.textContent = "Memeriksa...";
-  setArInfo("Menyiapkan AR", "Memeriksa file targets.mind...", false);
-  setArLoading(true, "Memeriksa file targets.mind...");
+  setArInfo("Menyiapkan Kamera", "Memeriksa data pengenalan uang...", false);
+  setArLoading(true, "Memeriksa data pengenalan uang...");
 
-  // Langkah 1: cek targets.mind
   const check = await checkTargetsFile();
   if (!check.ok) {
     setArLoading(false);
@@ -242,25 +256,23 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
     return;
   }
 
-  // Langkah 2: minta izin kamera
   btn.textContent = "Meminta Izin Kamera...";
-  setArLoading(true, "Silakan izinkan akses kamera.");
+  setArLoading(true, "Silakan izinkan akses kamera pada browser.");
   try {
     const camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     camStream.getTracks().forEach((t) => t.stop());
   } catch (err) {
     setArLoading(false);
-    setArInfo("Izin kamera ditolak", "Buka Pengaturan Browser, izinkan akses kamera untuk situs ini, lalu coba lagi.", true);
+    setArInfo("Izin Kamera Ditolak", "Buka pengaturan browser, izinkan akses kamera untuk situs ini, lalu coba lagi.", true);
     speak("Izin kamera ditolak. Silakan izinkan akses kamera di pengaturan browser.");
     resetArButton();
     return;
   }
 
-  // Langkah 3: pasang scene A-Frame + MindAR (UI bawaan MindAR dimatikan)
   arStarted = true;
-  btn.textContent = "Memuat AR...";
-  setArLoading(true, "Memuat sistem AR, harap tunggu...");
-  setArInfo("Memuat AR", "Memuat sistem AR, harap tunggu...", false);
+  btn.textContent = "Memuat Kamera AR...";
+  setArLoading(true, "Menyiapkan kamera AR, mohon tunggu...");
+  setArInfo("Memuat Kamera AR", "Mohon tunggu sebentar...", false);
 
   const container = document.getElementById("ar-scene-container");
   let entitiesHTML = "";
@@ -268,15 +280,15 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
     const item = RUPIAH_TARGETS[i];
     entitiesHTML += `
       <a-entity mindar-image-target="targetIndex: ${i}" id="target-entity-${i}">
-        <a-plane position="0 0 0" height="0.55" width="1" color="${item.warna}" opacity="0.9"></a-plane>
-        <a-text value="${item.nominal}\n${item.emisi}" align="center" color="#0f172a" width="2.2" position="0 0.05 0.05"></a-text>
+        <a-plane position="0 0.36 0" height="0.22" width="0.95" color="${item.warna}" opacity="0.92"></a-plane>
+        <a-text value="${item.nominal} (${item.emisi})" align="center" color="#0f172a" width="2" position="0 0.36 0.02"></a-text>
       </a-entity>
     `;
   }
 
   container.innerHTML = `
     <a-scene
-      mindar-image="imageTargetSrc: ${TARGETS_URL}; autoStart: true; uiLoading: no; uiScanning: no; uiError: no"
+      mindar-image="imageTargetSrc: ${TARGETS_URL}; autoStart: true; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5;"
       color-space="sRGB"
       renderer="colorManagement: true; alpha: true"
       vr-mode-ui="enabled: false"
@@ -291,17 +303,16 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
 
   const sceneEl = container.querySelector("a-scene");
 
-  // Timeout: kalau AR tidak siap dalam 20 detik, hentikan spinner.
   arTimeoutId = setTimeout(() => {
     arTimeoutId = null;
-    failAR("AR terlalu lama dimuat", "Coba muat ulang halaman. Jika tetap gagal, compile ulang targets.mind dengan MindAR Image Compiler versi 1.2.5.");
+    failAR("Kamera Terlalu Lama Dimuat", "Muat ulang halaman ini dan pastikan sinyal internet stabil.");
   }, AR_TIMEOUT_MS);
 
   sceneEl.addEventListener("arError", (ev) => {
     const code = ev.detail && ev.detail.error;
-    failAR("Kamera AR gagal", code === "VIDEO_FAIL"
-      ? "Kamera tidak bisa dibuka. Tutup aplikasi lain yang memakai kamera lalu coba lagi."
-      : "Terjadi kesalahan saat memuat AR. Coba muat ulang halaman.");
+    failAR("Kamera AR Gagal Dibuka", code === "VIDEO_FAIL"
+      ? "Kamera sedang digunakan aplikasi lain. Tutup aplikasi tersebut lalu coba lagi."
+      : "Terjadi kendala saat memulai kamera AR. Muat ulang halaman.");
   });
 
   sceneEl.addEventListener("arReady", () => {
@@ -316,29 +327,50 @@ document.getElementById("btn-start-ar").addEventListener("click", async () => {
     } catch (e) { /* abaikan */ }
 
     if (count === 0) {
-      failAR("targets.mind kosong", "File tidak berisi gambar target. Compile ulang 15 foto uang dengan MindAR Image Compiler versi 1.2.5.");
+      failAR("Data Uang Kosong", "File targets.mind tidak berisi gambar uang.");
       return;
     }
     if (count !== null && count !== EXPECTED_TARGETS) {
-      setArInfo("Kamera aktif (cek targets.mind)",
-        `targets.mind berisi ${count} gambar, aplikasi butuh ${EXPECTED_TARGETS} dengan urutan sesuai config.js. Uang bisa salah/tidak terdeteksi.`, true);
+      setArInfo("Kamera Aktif (Periksa Data Target)",
+        `File targets.mind berisi ${count} gambar, sedangkan aplikasi mengharapkan ${EXPECTED_TARGETS} gambar.`, true);
     } else {
-      setArInfo("Siap Memindai", "Kamera aktif. Arahkan ke uang kertas Rupiah, isi layar dengan uangnya.", false);
+      setArInfo("Siap Memindai", "Arahkan kamera dengan tenang ke bagian depan uang kertas Rupiah.", false);
     }
-    speak("Kamera aktif. Arahkan ke uang kertas Rupiah.");
+    speak("Kamera aktif. Arahkan ke bagian depan uang kertas Rupiah.");
   });
 
   for (let i = 0; i < EXPECTED_TARGETS; i++) {
     const entity = document.getElementById(`target-entity-${i}`);
     if (!entity) continue;
+
     entity.addEventListener("targetFound", () => {
-      const now = Date.now();
-      if (lastDetectedIndex !== i || now - lastDetectTime > 4000) {
-        lastDetectedIndex = i;
-        lastDetectTime = now;
-        const info = RUPIAH_TARGETS[i];
-        setArInfo(`${info.nominal} (${info.emisi})`, `Pahlawan: ${info.pahlawan}`, false);
-        speak(`Ini adalah uang ${info.nominal}, ${info.emisi}, dengan gambar pahlawan ${info.pahlawan}.`);
+      candidateIndex = i;
+      if (candidateTimer) clearTimeout(candidateTimer);
+
+      if (lastConfirmedIndex !== i) {
+        setArInfo("Memeriksa Uang...", "Tahan posisi kamera sebentar agar pembacaan akurat.", false);
+      }
+
+      candidateTimer = setTimeout(() => {
+        if (candidateIndex !== i) return;
+        const now = Date.now();
+        if (lastConfirmedIndex !== i || now - lastConfirmTime > 4500) {
+          lastConfirmedIndex = i;
+          lastConfirmTime = now;
+          const info = RUPIAH_TARGETS[i];
+          setArInfo(`${info.nominal} (${info.emisi})`, `Pahlawan: ${info.pahlawan}`, false);
+          speak(info.teksSuara);
+        }
+      }, CONFIRM_HOLD_MS);
+    });
+
+    entity.addEventListener("targetLost", () => {
+      if (candidateIndex === i) {
+        candidateIndex = -1;
+        if (candidateTimer) {
+          clearTimeout(candidateTimer);
+          candidateTimer = null;
+        }
       }
     });
   }
@@ -382,20 +414,20 @@ document.getElementById("btn-open-enroll-cam").addEventListener("click", async (
 document.getElementById("btn-capture-face").addEventListener("click", () => {
   const videoEl = document.getElementById("enroll-video");
   if (!videoEl.srcObject) {
-    alert("Buka kamera terlebih dahulu!");
+    alert("Silakan buka kamera terlebih dahulu.");
     return;
   }
   const canvasEl = document.getElementById("enroll-canvas");
   appState.faceSignature = computeSimpleFaceSignature(videoEl, canvasEl);
   appState.faceRegistered = true;
-  document.getElementById("face-enroll-status").textContent = "Foto wajah berhasil direkam!";
+  document.getElementById("face-enroll-status").textContent = "Foto wajah berhasil direkam.";
   speak("Foto wajah berhasil direkam.");
 });
 
 document.getElementById("btn-test-voice").addEventListener("click", () => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    alert("Browser ini belum mendukung pengenalan suara (gunakan Google Chrome).");
+    alert("Browser ini belum mendukung pengenalan suara. Gunakan Google Chrome.");
     return;
   }
   const recognition = new SpeechRecognition();
@@ -408,7 +440,7 @@ document.getElementById("btn-test-voice").addEventListener("click", () => {
 
   recognition.onresult = (event) => {
     const transcript = event.results[0][0].transcript.toLowerCase().trim();
-    statusEl.textContent = `Terdengar: "${transcript}" (Tersimpan!)`;
+    statusEl.textContent = `Terdengar: "${transcript}" (Tersimpan)`;
     document.getElementById("voice-passphrase").value = transcript;
     speak("Suara berhasil direkam: " + transcript);
   };
@@ -425,23 +457,23 @@ document.getElementById("btn-save-profile").addEventListener("click", () => {
   const phrase = document.getElementById("voice-passphrase").value.toLowerCase().trim();
 
   if (!name || !phrase) {
-    alert("Nama murid dan kata sandi suara wajib diisi!");
+    alert("Nama murid dan kata sandi suara wajib diisi.");
     return;
   }
   if (!appState.faceRegistered) {
-    alert("Silakan ambil foto wajah murid terlebih dahulu!");
+    alert("Silakan ambil foto wajah murid terlebih dahulu.");
     return;
   }
 
   appState.studentName = name;
   appState.passphrase = phrase;
   saveState();
-  speak(`Profil biometrik atas nama ${name} berhasil disimpan.`);
-  alert("Profil biometrik murid berhasil disimpan!");
+  speak(`Profil atas nama ${name} berhasil disimpan.`);
+  alert("Profil murid berhasil disimpan.");
 });
 
 // ==========================================
-// 3. MODUL TRANSAKSI CASHLESS (QR + WAJAH & SUARA)
+// 3. MODUL TRANSAKSI NONTUNAI (QR + WAJAH & SUARA)
 // ==========================================
 let html5QrCode = null;
 let pendingBill = null;
@@ -450,8 +482,8 @@ function openCheckout(merchant, amount) {
   pendingBill = { merchant, amount };
   document.getElementById("checkout-panel").style.display = "block";
   document.getElementById("bill-info").textContent =
-    `Merchant: ${merchant} | Tagihan: ${formatRupiah(amount)}`;
-  speak(`Tagihan dari ${merchant} sebesar ${formatRupiah(amount)}. Tekan tombol verifikasi wajah dan suara untuk membayar.`);
+    `Toko: ${merchant} | Tagihan: ${formatRupiah(amount)}`;
+  speak(`Tagihan dari ${merchant} sebesar ${terbilangNominal(amount)}. Tekan tombol mulai verifikasi wajah dan suara untuk membayar.`);
 }
 
 document.getElementById("btn-simulasi-qr").addEventListener("click", () => {
@@ -460,7 +492,7 @@ document.getElementById("btn-simulasi-qr").addEventListener("click", () => {
 
 document.getElementById("btn-start-qr").addEventListener("click", () => {
   if (typeof Html5Qrcode === "undefined") {
-    alert("Library scanner QR tidak termuat. Pastikan folder vendor/ ikut diunggah. Sementara bisa pakai tombol Simulasi QR.");
+    alert("Pemindai QR belum siap. Periksa koneksi internet Anda atau gunakan tombol Simulasi Jajan.");
     return;
   }
   if (!html5QrCode) {
@@ -471,7 +503,7 @@ document.getElementById("btn-start-qr").addEventListener("click", () => {
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 220, height: 220 } },
       (decodedText) => {
-        let merchant = "Merchant Sekolah";
+        let merchant = "Kantin Sekolah";
         let amount = 5000;
 
         if (decodedText.includes("|")) {
@@ -488,7 +520,7 @@ document.getElementById("btn-start-qr").addEventListener("click", () => {
       () => {}
     )
     .catch((err) => {
-      alert("Tidak dapat mengakses kamera QR: " + err);
+      alert("Tidak dapat mengakses kamera pemindai QR: " + err);
     });
 });
 
@@ -497,13 +529,13 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
 
   if (!appState.faceRegistered) {
     speak("Wajah murid belum didaftarkan. Silakan daftar di menu Daftar Suara terlebih dahulu.");
-    alert("Silakan daftarkan wajah & suara di tab Daftar Suara terlebih dahulu!");
+    alert("Silakan daftarkan wajah dan suara di menu Daftar Suara terlebih dahulu.");
     return;
   }
 
   if (appState.balance < pendingBill.amount) {
     speak("Maaf, saldo Anda tidak mencukupi. Minta orang tua untuk mengisi ulang saldo.");
-    alert("Saldo tidak mencukupi!");
+    alert("Saldo tidak mencukupi.");
     return;
   }
 
@@ -513,8 +545,8 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
     .reduce((sum, t) => sum + t.amount, 0);
 
   if (spentToday + pendingBill.amount > appState.dailyLimit) {
-    speak("Transaksi ditolak karena melebihi batas jajan harian dari orang tua.");
-    alert("Melebihi batas jajan harian (" + formatRupiah(appState.dailyLimit) + ")!");
+    speak("Transaksi ditolak karena melebihi batas belanja harian dari orang tua.");
+    alert("Melebihi batas belanja harian (" + formatRupiah(appState.dailyLimit) + ").");
     return;
   }
 
@@ -535,7 +567,7 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
         Math.abs(currentSig.b - appState.faceSignature.b);
 
       if (diff > 160) {
-        statusEl.textContent = "Wajah tidak cocok! Pastikan pencahayaan cukup.";
+        statusEl.textContent = "Wajah tidak cocok. Pastikan pencahayaan cukup terang.";
         speak("Verifikasi wajah gagal. Wajah tidak sesuai.");
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -570,13 +602,13 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
           });
           saveState();
 
-          statusEl.textContent = "Pembayaran Berhasil!";
-          speak(`Pembayaran sebesar ${formatRupiah(pendingBill.amount)} ke ${pendingBill.merchant} berhasil. Sisa saldo Anda ${formatRupiah(appState.balance)}.`);
-          alert("Pembayaran Cashless Berhasil!");
+          statusEl.textContent = "Pembayaran Berhasil.";
+          speak(`Pembayaran sebesar ${terbilangNominal(pendingBill.amount)} ke ${pendingBill.merchant} berhasil. Sisa saldo Anda ${terbilangNominal(appState.balance)}.`);
+          alert("Pembayaran Nontunai Berhasil.");
           document.getElementById("checkout-panel").style.display = "none";
           pendingBill = null;
         } else {
-          statusEl.textContent = `Kata sandi suara salah (terdengar: "${spoken}").`;
+          statusEl.textContent = `Kata sandi suara tidak cocok (terdengar: "${spoken}").`;
           speak("Kata sandi suara tidak sesuai. Transaksi dibatalkan.");
         }
       };
@@ -595,7 +627,7 @@ document.getElementById("btn-verify-biometric").addEventListener("click", async 
 });
 
 // ==========================================
-// 4. PORTAL ORANG TUA (TOP UP & MONITORING)
+// 4. PORTAL ORANG TUA (ISI SALDO & PEMANTAUAN)
 // ==========================================
 document.getElementById("btn-unlock-parent").addEventListener("click", () => {
   const pin = document.getElementById("parent-pin-input").value;
@@ -604,7 +636,7 @@ document.getElementById("btn-unlock-parent").addEventListener("click", () => {
     document.getElementById("parent-dashboard").style.display = "block";
     document.getElementById("parent-pin-input").value = "";
   } else {
-    alert("PIN salah! (PIN default: 1234)");
+    alert("PIN salah. PIN bawaan adalah 1234.");
   }
 });
 
@@ -620,7 +652,7 @@ window.quickTopUp = function (amount) {
 document.getElementById("btn-submit-topup").addEventListener("click", () => {
   const val = parseInt(document.getElementById("custom-topup").value, 10);
   if (!val || val <= 0) {
-    alert("Masukkan nominal Top Up yang valid!");
+    alert("Masukkan nominal isi saldo yang benar.");
     return;
   }
 
@@ -628,25 +660,25 @@ document.getElementById("btn-submit-topup").addEventListener("click", () => {
   appState.transactions.push({
     id: Date.now(),
     type: "TOPUP",
-    title: "Top Up oleh Orang Tua",
+    title: "Isi Saldo oleh Orang Tua",
     amount: val,
     time: new Date().toLocaleString("id-ID")
   });
   saveState();
   document.getElementById("custom-topup").value = "";
-  speak(`Saldo berhasil ditambahkan sebesar ${formatRupiah(val)}.`);
-  alert(`Top Up ${formatRupiah(val)} berhasil dikirim ke akun anak!`);
+  speak(`Saldo berhasil ditambahkan sebesar ${terbilangNominal(val)}.`);
+  alert(`Isi saldo ${formatRupiah(val)} berhasil dikirim ke akun anak.`);
 });
 
 document.getElementById("btn-save-limit").addEventListener("click", () => {
   const limit = parseInt(document.getElementById("daily-limit-input").value, 10);
   if (!limit || limit < 1000) {
-    alert("Masukkan batas harian minimal Rp1.000");
+    alert("Masukkan batas harian minimal Rp1.000.");
     return;
   }
   appState.dailyLimit = limit;
   saveState();
-  alert("Batas jajan harian berhasil diperbarui!");
+  alert("Batas belanja harian berhasil diperbarui.");
 });
 
 loadState();
