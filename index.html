@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RupiahPintar - Edukasi Uang & Dompet Suara SLB</title>
+  <title>RupiahPintar — Edukasi Uang & Dompet Suara SLB</title>
   <link rel="stylesheet" href="styles.css" />
 
   <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
@@ -17,16 +17,16 @@
   </header>
 
   <main>
-    <!-- TAB 1: SCAN UANG TUNAI (WebAR MindAR) -->
+    <!-- TAB 1: PINDAI UANG TUNAI (WebAR MindAR) -->
     <section id="tab-ar" class="tab-section active">
       <div class="card">
-        <h2>Pindai Uang Tunai (AR + Suara)</h2>
+        <h2>Pindai Uang Tunai (AR &amp; Suara)</h2>
         <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:12px;">
-          Arahkan kamera ke uang kertas Rupiah. Sistem akan menyebutkan nominal dan pahlawannya secara otomatis.
+          Arahkan kamera dengan stabil ke bagian depan uang kertas Rupiah. Sistem akan menyebutkan nominal dan nama pahlawannya secara otomatis.
         </p>
         <div id="ar-controls" style="margin-bottom:10px; display:flex; gap:8px;">
           <button class="btn btn-primary" id="btn-start-ar">Nyalakan Kamera AR</button>
-          <button class="btn btn-warning" id="btn-repeat-tts" style="width:auto;">Ulangi Suara</button>
+          <button class="btn btn-warning" id="btn-repeat-tts" style="width:auto; white-space:nowrap;">Ulangi Suara</button>
         </div>
 
         <div id="ar-wrapper">
@@ -37,39 +37,39 @@
           </div>
           <div id="ar-overlay-info">
             <div id="ar-nominal">Siap Memindai</div>
-            <div id="ar-detail">Tekan "Nyalakan Kamera AR" lalu arahkan ke uang Rupiah.</div>
+            <div id="ar-detail">Tekan "Nyalakan Kamera AR", lalu arahkan kamera ke uang kertas Rupiah.</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: TRANSAKSI CASHLESS (QR + SENSOR WAJAH & SUARA) -->
+    <!-- TAB 2: TRANSAKSI NONTUNAI / CASHLESS (QR + WAJAH & SUARA) -->
     <section id="tab-cashless" class="tab-section">
       <div class="card">
-        <h2>Bayar Cashless (QR + Wajah & Suara)</h2>
+        <h2>Bayar Nontunai (QR, Wajah &amp; Suara)</h2>
         <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:12px;">
-          1. Pindai QR Kasir/Kantin &rarr; 2. Verifikasi Wajah &rarr; 3. Ucapkan Kata Sandi Suara.
+          1. Pindai Kode QR Kasir &rarr; 2. Verifikasi Wajah &rarr; 3. Ucapkan Kata Sandi Suara.
         </p>
 
         <div id="qr-reader"></div>
         <div style="display:flex; gap:8px; margin-top:10px;">
-          <button class="btn btn-primary" id="btn-start-qr">Mulai Scan QR</button>
-          <button class="btn btn-warning" id="btn-simulasi-qr">Simulasi QR Jajan Rp10.000</button>
+          <button class="btn btn-primary" id="btn-start-qr">Pindai Kode QR</button>
+          <button class="btn btn-warning" id="btn-simulasi-qr">Simulasi Jajan Rp10.000</button>
         </div>
 
         <div id="checkout-panel" class="status-box" style="display:none; margin-top:14px;">
-          <h3 style="color:#fde047; margin-bottom:6px;">Tagihan Terdeteksi!</h3>
-          <p id="bill-info">Merchant: Kantin Sekolah | Nominal: Rp10.000</p>
+          <h3 style="color:#fde047; margin-bottom:6px;">Tagihan Ditemukan</h3>
+          <p id="bill-info">Toko: Kantin Sekolah | Tagihan: Rp10.000</p>
 
           <div style="margin-top:12px;">
-            <p style="font-weight:700; margin-bottom:6px;">Langkah Verifikasi Biometrik Murid:</p>
+            <p style="font-weight:700; margin-bottom:6px;">Langkah Verifikasi Keamanan Murid:</p>
             <video id="verify-video" class="preview-cam" autoplay playsinline muted></video>
             <canvas id="verify-canvas" style="display:none;"></canvas>
             <div id="verify-status" style="margin-top:8px; color:#38bdf8; font-weight:600;">
-              Menunggu verifikasi wajah & suara...
+              Menunggu verifikasi wajah dan suara...
             </div>
             <button class="btn btn-success" id="btn-verify-biometric" style="margin-top:10px;">
-              Mulai Verifikasi Wajah & Suara
+              Mulai Verifikasi Wajah &amp; Suara
             </button>
           </div>
         </div>
@@ -79,24 +79,24 @@
     <!-- TAB 3: PENDAFTARAN BIOMETRIK MURID (WAJAH & SUARA) -->
     <section id="tab-enroll" class="tab-section">
       <div class="card">
-        <h2>Pendaftaran Wajah & Suara Murid</h2>
+        <h2>Pendaftaran Wajah &amp; Suara Murid</h2>
         <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:12px;">
-          Daftarkan profil murid SLB terlebih dahulu agar bisa bertransaksi mandiri dengan aman.
+          Daftarkan profil murid SLB terlebih dahulu agar dapat bertransaksi secara mandiri dan aman.
         </p>
 
         <div class="form-group">
-          <label for="student-name">Nama Murid</label>
+          <label for="student-name">Nama Lengkap Murid</label>
           <input type="text" id="student-name" placeholder="Contoh: Budi Santoso" />
         </div>
 
         <div class="form-group">
-          <label for="voice-passphrase">Kata Sandi Suara (Frasa Verifikasi)</label>
+          <label for="voice-passphrase">Kata Sandi Suara (Kalimat Verifikasi)</label>
           <input type="text" id="voice-passphrase" value="saya setuju bayar" />
-          <small style="color:#94a3b8;">Murid akan mengucapkan kalimat ini saat membayar.</small>
+          <small style="color:#94a3b8;">Murid akan mengucapkan kalimat ini saat menyetujui pembayaran.</small>
         </div>
 
         <div class="form-group">
-          <label>1. Rekam Sampel Wajah</label>
+          <label>1. Rekam Foto Wajah</label>
           <video id="enroll-video" class="preview-cam" autoplay playsinline muted></video>
           <canvas id="enroll-canvas" style="display:none;"></canvas>
           <div style="display:flex; gap:8px; margin-top:8px;">
@@ -112,17 +112,17 @@
           <p id="voice-enroll-status" style="margin-top:6px; font-size:0.9rem; color:#38bdf8;"></p>
         </div>
 
-        <button class="btn btn-success" id="btn-save-profile">Simpan Profil Biometrik Murid</button>
+        <button class="btn btn-success" id="btn-save-profile">Simpan Profil Murid</button>
       </div>
     </section>
 
-    <!-- TAB 4: PORTAL ORANG TUA (TOP UP & MONITORING) -->
+    <!-- TAB 4: PORTAL ORANG TUA (ISI SALDO & PEMANTAUAN) -->
     <section id="tab-parent" class="tab-section">
-      <!-- Gate PIN Orang Tua -->
+      <!-- Kunci PIN Orang Tua -->
       <div id="parent-lock-card" class="card">
         <h2>Portal Orang Tua Murid</h2>
         <p style="color:#94a3b8; margin-bottom:12px;">
-          Masukkan PIN Orang Tua untuk melakukan Top Up saldo dan memantau riwayat belanja anak. (PIN default: <b>1234</b>)
+          Masukkan PIN Orang Tua untuk mengisi saldo dan memantau riwayat belanja anak. (PIN bawaan: <b>1234</b>)
         </p>
         <div class="form-group">
           <input type="password" id="parent-pin-input" maxlength="6" placeholder="Masukkan PIN (1234)" />
@@ -130,11 +130,11 @@
         <button class="btn btn-primary" id="btn-unlock-parent">Masuk Portal Orang Tua</button>
       </div>
 
-      <!-- Dashboard Orang Tua -->
+      <!-- Dasbor Orang Tua -->
       <div id="parent-dashboard" style="display:none;">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h2>Top Up Saldo Anak</h2>
+            <h2>Isi Saldo Anak (Top Up)</h2>
             <button id="btn-lock-parent" style="background:#334155; color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer;">Kunci</button>
           </div>
           <p id="parent-student-label" style="color:#38bdf8; margin:6px 0 12px 0; font-weight:600;"></p>
@@ -146,14 +146,14 @@
           </div>
 
           <div class="form-group">
-            <label for="custom-topup">Nominal Top Up Manual (Rp)</label>
+            <label for="custom-topup">Nominal Isi Saldo Manual (Rp)</label>
             <input type="number" id="custom-topup" placeholder="Contoh: 25000" />
           </div>
           <button class="btn btn-success" id="btn-submit-topup">Kirim Saldo Sekarang</button>
         </div>
 
         <div class="card">
-          <h2>Batas Jajan Harian (Limit)</h2>
+          <h2>Batas Belanja Harian</h2>
           <div class="form-group">
             <label for="daily-limit-input">Maksimal Belanja per Hari (Rp)</label>
             <input type="number" id="daily-limit-input" placeholder="Contoh: 30000" />
@@ -162,7 +162,7 @@
         </div>
 
         <div class="card">
-          <h2>Monitoring Riwayat Transaksi Anak</h2>
+          <h2>Riwayat Transaksi Anak</h2>
           <div id="transaction-history-list">
             <p style="color:#94a3b8;">Belum ada aktivitas transaksi.</p>
           </div>
@@ -173,10 +173,10 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="tab-ar">
-      <span>Scan Uang</span>
+      <span>Pindai Uang</span>
     </button>
     <button class="nav-btn" data-tab="tab-cashless">
-      <span>Cashless</span>
+      <span>Nontunai</span>
     </button>
     <button class="nav-btn" data-tab="tab-enroll">
       <span>Daftar Suara</span>
