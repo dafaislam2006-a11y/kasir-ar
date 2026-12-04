@@ -131,7 +131,7 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 // 1. MODUL WEBAR UANG TUNAI (MindAR + Filter Stabilitas)
 // ==========================================
 const TARGETS_URL = "./assets/targets.mind";
-const AR_TIMEOUT_MS = 20000;
+const AR_TIMEOUT_MS = 60000;
 const EXPECTED_TARGETS = Object.keys(RUPIAH_TARGETS).length;
 // Uang harus terdeteksi stabil selama 650 ms agar tidak salah baca saat kamera bergerak
 const CONFIRM_HOLD_MS = 650;
